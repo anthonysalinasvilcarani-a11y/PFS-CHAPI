@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-marca-50: #fffbeb;
+  --color-marca-100: #fef3c7;
+  --color-marca-500: #d97706;
+  --color-marca-600: #b45309;
+  --color-marca-700: #92400e;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed;
+}
+@utility btn-primario {
+  @apply btn bg-marca-600 text-white hover:bg-marca-700;
+}
+@utility btn-sec {
+  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+}
+@utility btn-peligro {
+  @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+@utility btn-icono {
+  @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800;
+}
+@utility input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-marca-500 focus:ring-2 focus:ring-marca-100;
+}
+@utility etiqueta {
+  @apply mb-1 block text-xs font-medium text-slate-600;
+}
+@utility tarjeta {
+  @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+}

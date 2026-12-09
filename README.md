@@ -1,0 +1,65 @@
+# PFS Chapi 30 KTPA – Control del Estudio de Prefactibilidad
+
+Aplicación web (React + Vite + TypeScript) para controlar la PFS del Proyecto Chapi 30 KTPA (Quilla Resources).
+Un solo **editor** modifica los datos; gerencia y áreas **solo consultan** (no necesitan iniciar sesión).
+
+## Módulos
+| Módulo | Contenido |
+|---|---|
+| **Resumen** | Avance ponderado vs planificado, metros perforados, costo ejecutado, riesgos y RFIs abiertos; curva S, metros por zona y avance por especialidad |
+| **Entregables** | Código `CHP-WBS-Disciplina-Tipo-Correlativo-Rev` (validado), especialidad, fechas, % avance, peso, estado |
+| **Perforaciones y muestras** | Zona, sondaje, DDH/RC, metros plan/ejecutados, muestras enviadas/con resultado, laboratorio |
+| **Costos y presupuesto** | Presupuesto, comprometido, ejecutado (USD); saldo, disponible y % ejecutado calculados |
+| **Riesgos, RFIs y minutas** | Tipo, descripción, responsable, fechas, nivel, estado, referencia de minuta; marca de vencidos |
+| **Ajustes** | Periodo de la PFS (curva S) y carga/borrado de datos de ejemplo |
+
+Cada tabla permite alta, edición, eliminación, búsqueda, filtros, orden por columna, y **exportar/importar Excel (.xlsx) y CSV** (con plantilla descargable y vista previa de errores antes de importar).
+
+## Modos de datos
+- **Modo local (por defecto):** si no hay credenciales de Supabase, los datos se guardan en el navegador (localStorage) y se cargan datos de ejemplo. El editor entra con un PIN (`VITE_LOCAL_EDITOR_PIN`, por defecto `1234`). Sirve para probar; **no** comparte datos con nadie.
+- **Modo Supabase (producción):** con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` definidos, todos leen la misma base y solo el editor puede escribir (reglas RLS).
+
+## Puesta en marcha
+```bash
+npm install
+cp .env.example .env     # opcional: configurar Supabase o el PIN local
+npm run dev              # http://localhost:5173
+```
+Otros comandos: `npm test` (pruebas), `npm run build` (compilación a `dist/`).
+
+## Configurar Supabase
+1. Crear un proyecto gratuito en supabase.com.
+2. En **SQL Editor**, ejecutar `supabase/schema.sql` completo.
+3. En **Authentication → Users → Add user**, crear el usuario del editor (correo + contraseña).
+4. En **Authentication → Sign In / Providers**, desactivar *Allow new users to sign up*.
+5. En el SQL Editor, autorizar al editor:
+   ```sql
+   insert into public.editores (email) values ('tu-correo@empresa.com');
+   ```
+6. Copiar **Project URL** y **anon public key** (Settings → API) a `.env`.
+7. Iniciar sesión en la app (Acceso editor) y, si se desea, cargar los datos de ejemplo desde **Ajustes**.
+
+## Despliegue
+Sitio estático: `npm run build` y publicar `dist/` en Vercel o Netlify, definiendo las variables `VITE_SUPABASE_*` en el panel del servicio.
+Configurar la reescritura de rutas a `index.html` (SPA): en Netlify, `public/_redirects` ya incluye `/* /index.html 200`; en Vercel, `vercel.json` incluido.
+
+## Datos de ejemplo
+Todas las filas de ejemplo tienen `es_ejemplo = true`, el prefijo **[EJEMPLO]** y la etiqueta morada **EJEMPLO** en las tablas; el Resumen muestra un aviso mientras existan. Se borran desde **Ajustes → Borrar datos de ejemplo** sin tocar los datos reales.
+
+## Cálculos
+- **Avance ponderado** = Σ(% avance × peso) / Σ peso.
+- **Curva S planificada:** cada entregable avanza linealmente entre su inicio y su fin planificado.
+- **Curva S real:** se conoce solo el % actual; para fechas pasadas se supone avance lineal desde el inicio hasta hoy (o hasta el fin real).
+- **Costos:** saldo = presupuesto − ejecutado; disponible = presupuesto − comprometido.
+
+## Estructura
+```
+src/config/catalogos.ts        catálogos (especialidades, zonas, estados…)
+src/types/models.ts            modelo de datos
+src/data/                      adaptadores local y Supabase, datos de ejemplo
+src/lib/                       cálculos, validación, Excel/CSV, formato
+src/components/ModuloPage.tsx  tabla genérica (CRUD, filtros, import/export, vista móvil)
+src/modules/<módulo>/          definición de campos + página de cada módulo
+supabase/schema.sql            tablas, restricciones y seguridad RLS
+```
+Para agregar o cambiar una columna: editar `types/models.ts`, la `definicion.ts` del módulo y `supabase/schema.sql`.
