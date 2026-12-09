@@ -131,6 +131,16 @@ begin
   end loop;
 end $$;
 
+-- ---------- Permisos de tabla (los proyectos nuevos de Supabase no los otorgan por defecto) ----------
+-- RLS (arriba) decide qué filas; estos GRANT habilitan el acceso a la tabla.
+grant usage on schema public to anon, authenticated;
+grant select on public.entregables, public.perforaciones, public.costos, public.riesgos, public.config_proyecto
+  to anon, authenticated;
+grant insert, update, delete on public.entregables, public.perforaciones, public.costos, public.riesgos, public.config_proyecto
+  to authenticated;
+grant execute on function public.es_editor() to anon, authenticated;
+-- public.editores queda sin permisos para la API a propósito.
+
 -- =====================================================================
 --  IMPORTANTE: reemplazar por el correo con el que el editor inicia sesión
 --  (y crear ese usuario en Authentication > Users > Add user).
