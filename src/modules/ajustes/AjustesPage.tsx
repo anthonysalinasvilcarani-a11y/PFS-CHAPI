@@ -13,15 +13,21 @@ export default function AjustesPage() {
   const [fin, setFin] = useState(cfg.fecha_fin_pfs);
   const [msg, setMsg] = useState<{ t: 'ok' | 'error'; m: string } | null>(null);
   const [confirmar, setConfirmar] = useState<'borrar' | null>(null);
+  const [ocupado, setOcupado] = useState(false);
   useEffect(() => { setIni(cfg.fecha_inicio_pfs); setFin(cfg.fecha_fin_pfs); }, [cfg]);
 
   const ejecutar = async (fn: () => Promise<void>, ok: string) => {
+    if (ocupado) return;
+    setOcupado(true);
+    setMsg(null);
     try {
       await fn();
       notificarCambio('*');
       setMsg({ t: 'ok', m: ok });
     } catch (e) {
       setMsg({ t: 'error', m: (e as Error).message });
+    } finally {
+      setOcupado(false);
     }
   };
 
@@ -61,10 +67,10 @@ export default function AjustesPage() {
         </p>
         {esEditor ? (
           <div className="flex flex-wrap gap-2">
-            <button className="btn-sec" onClick={() => ejecutar(async () => {
+            <button className="btn-sec" disabled={ocupado} onClick={() => ejecutar(async () => {
               for (const t of NOMBRES_TABLA) { await repo.removeEjemplo(t); await repo.bulkInsert(t, DATOS_EJEMPLO[t] as never); }
-            }, 'Datos de ejemplo cargados.')}>Cargar datos de ejemplo</button>
-            <button className="btn-peligro" onClick={() => setConfirmar('borrar')}>Borrar datos de ejemplo</button>
+            }, 'Datos de ejemplo cargados.')}>{ocupado ? 'Procesando…' : 'Cargar datos de ejemplo'}</button>
+            <button className="btn-peligro" disabled={ocupado} onClick={() => setConfirmar('borrar')}>Borrar datos de ejemplo</button>
           </div>
         ) : <p className="text-xs text-gris">Inicia sesión como editor para gestionarlos.</p>}
       </section>

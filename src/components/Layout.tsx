@@ -47,7 +47,9 @@ function MenuUsuario() {
 
 export function Layout() {
   const loc = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [loc.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
 
   return (
     <div className="min-h-screen pb-20 lg:pb-10">

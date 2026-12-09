@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { Layout } from './components/Layout';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const ResumenPage = lazy(() => import('./modules/resumen/ResumenPage'));
 const EntregablesPage = lazy(() => import('./modules/entregables/EntregablesPage'));
@@ -13,6 +14,7 @@ const LoginPage = lazy(() => import('./modules/login/LoginPage'));
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <AuthProvider>
       <BrowserRouter>
         <Suspense fallback={<p className="p-6 text-sm text-gris">Cargando…</p>}>
@@ -31,5 +33,6 @@ export default function App() {
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }

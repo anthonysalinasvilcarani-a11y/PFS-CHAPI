@@ -15,7 +15,7 @@ function Panel({ titulo, sobretitulo, children, enlace, className = '' }: {
   titulo: string; sobretitulo?: string; children: ReactNode; enlace?: string; className?: string;
 }) {
   return (
-    <section className={`tarjeta p-4 sm:p-5 ${className}`}>
+    <section className={`tarjeta min-w-0 p-4 sm:p-5 ${className}`}>
       <div className="mb-4 flex items-start justify-between gap-2">
         <div>
           {sobretitulo && <div className="sobretitulo">{sobretitulo}</div>}
