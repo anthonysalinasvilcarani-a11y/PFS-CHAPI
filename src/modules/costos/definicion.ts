@@ -12,17 +12,18 @@ export const defCostos: ModuloDef<'costos'> = {
   campos: [
     { key: 'partida', etiqueta: 'Partida', tipo: 'texto', requerido: true, principal: true, ancho: true },
     { key: 'especialidad', etiqueta: 'Especialidad', tipo: 'opcion', opciones: ESPECIALIDADES, requerido: true },
-    { key: 'proveedor', etiqueta: 'Proveedor', tipo: 'texto' },
+    { key: 'proveedor', etiqueta: 'Proveedor', tipo: 'texto', ocultoEnTabla: true },
     { key: 'presupuesto_usd', etiqueta: 'Presupuesto', tipo: 'moneda', min: 0 },
     { key: 'comprometido_usd', etiqueta: 'Comprometido', tipo: 'moneda', min: 0 },
     { key: 'ejecutado_usd', etiqueta: 'Ejecutado', tipo: 'moneda', min: 0 },
   ],
   calculadas: [
     { key: 'saldo', etiqueta: 'Saldo', tipo: 'moneda', valor: saldo },
-    { key: 'disponible', etiqueta: 'Disponible', tipo: 'moneda', valor: disponible },
+    { key: 'disponible', etiqueta: 'Disponible', tipo: 'moneda', valor: disponible, ocultoEnTabla: true },
     { key: 'pct_ejecutado', etiqueta: '% Ejecutado', tipo: 'porcentaje', valor: pctEjecutado },
   ],
   filtros: ['especialidad'],
+  enTarjeta: ['presupuesto_usd', 'ejecutado_usd', 'pct_ejecutado'],
   porDefecto: () => ({ presupuesto_usd: 0, comprometido_usd: 0, ejecutado_usd: 0, proveedor: '' }),
   advertencias: (f) => {
     const a: string[] = [];

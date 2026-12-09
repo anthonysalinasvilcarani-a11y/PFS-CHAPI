@@ -4,7 +4,7 @@ import { useConfig } from '../../hooks/useConfig';
 import { notificarCambio, repo } from '../../data';
 import { DATOS_EJEMPLO } from '../../data/ejemplo';
 import { NOMBRES_TABLA } from '../../types/models';
-import { Aviso, Confirmar } from '../../components/ui';
+import { Aviso, Confirmar, Encabezado } from '../../components/ui';
 
 export default function AjustesPage() {
   const { esEditor, modo } = useAuth();
@@ -26,14 +26,15 @@ export default function AjustesPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Ajustes</h1>
+    <div className="space-y-4">
+      <Encabezado sobretitulo="PFS Chapi 30 KTPA" titulo="Ajustes" descripcion="Periodo del estudio, conexión de datos y datos de ejemplo." />
+      <div className="max-w-3xl space-y-4">
       {msg && <Aviso tipo={msg.t}>{msg.m}</Aviso>}
 
       <section className="tarjeta space-y-2 p-4 text-sm">
-        <h2 className="font-semibold text-slate-800">Base de datos</h2>
+        <h2 className="text-base font-semibold text-navy-800">Base de datos</h2>
         {modo === 'supabase' ? (
-          <p className="text-slate-600">Conectado a <strong>Supabase</strong>. Los datos se comparten con todos los usuarios (lectura pública; edición solo para el editor).</p>
+          <p className="text-tinta">Conectado a <strong>Supabase</strong>. Los datos se comparten con todos los usuarios (lectura pública; edición solo para el editor).</p>
         ) : (
           <Aviso tipo="info">
             <strong>Modo local (pruebas):</strong> los datos se guardan solo en este navegador y nadie más los ve.
@@ -43,7 +44,7 @@ export default function AjustesPage() {
       </section>
 
       <section className="tarjeta p-4">
-        <h2 className="mb-3 text-sm font-semibold text-slate-800">Periodo de la PFS (para la curva S)</h2>
+        <h2 className="mb-3 text-base font-semibold text-navy-800">Periodo de la PFS (para la curva S)</h2>
         <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           onSubmit={(e) => { e.preventDefault(); if (fin <= ini) return setMsg({ t: 'error', m: 'La fecha de fin debe ser posterior al inicio.' }); ejecutar(() => guardar({ fecha_inicio_pfs: ini, fecha_fin_pfs: fin }), 'Periodo actualizado.'); }}>
           <div><label className="etiqueta" htmlFor="ini">Inicio PFS</label><input id="ini" type="date" className="input" value={ini} disabled={!esEditor} onChange={(e) => setIni(e.target.value)} required /></div>
@@ -53,8 +54,8 @@ export default function AjustesPage() {
       </section>
 
       <section className="tarjeta space-y-3 p-4 text-sm">
-        <h2 className="font-semibold text-slate-800">Datos de ejemplo</h2>
-        <p className="text-slate-600">
+        <h2 className="text-base font-semibold text-navy-800">Datos de ejemplo</h2>
+        <p className="text-tinta">
           Los datos de ejemplo llevan la marca <strong className="text-violet-700">EJEMPLO</strong> y no corresponden al proyecto real.
           Bórralos antes de empezar a cargar información real.
         </p>
@@ -65,9 +66,10 @@ export default function AjustesPage() {
             }, 'Datos de ejemplo cargados.')}>Cargar datos de ejemplo</button>
             <button className="btn-peligro" onClick={() => setConfirmar('borrar')}>Borrar datos de ejemplo</button>
           </div>
-        ) : <p className="text-xs text-slate-500">Inicia sesión como editor para gestionarlos.</p>}
+        ) : <p className="text-xs text-gris">Inicia sesión como editor para gestionarlos.</p>}
       </section>
 
+      </div>
       {confirmar && (
         <Confirmar titulo="Borrar datos de ejemplo" textoOk="Borrar"
           mensaje="Se eliminarán todas las filas marcadas como ejemplo en los cuatro módulos. Los datos reales no se tocan."

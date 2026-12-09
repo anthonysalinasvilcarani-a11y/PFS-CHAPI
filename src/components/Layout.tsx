@@ -1,86 +1,88 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { PROYECTO } from '../config/catalogos';
+import { IcoAjustes, IcoCostos, IcoEntregables, IcoPerforacion, IcoResumen, IcoRiesgos, IcoUsuario } from './iconos';
 
 const MENU = [
-  { a: '/', t: 'Resumen', corto: 'Resumen', i: '▦' },
-  { a: '/entregables', t: 'Entregables', corto: 'Entreg.', i: '☰' },
-  { a: '/perforaciones', t: 'Perforaciones y muestras', corto: 'Perfor.', i: '⛏' },
-  { a: '/costos', t: 'Costos y presupuesto', corto: 'Costos', i: '$' },
-  { a: '/riesgos', t: 'Riesgos, RFIs y minutas', corto: 'Riesgos', i: '⚠' },
+  { a: '/', t: 'Resumen', corto: 'Resumen', I: IcoResumen },
+  { a: '/entregables', t: 'Entregables', corto: 'Entregables', I: IcoEntregables },
+  { a: '/perforaciones', t: 'Perforaciones', corto: 'Perforación', I: IcoPerforacion },
+  { a: '/costos', t: 'Costos', corto: 'Costos', I: IcoCostos },
+  { a: '/riesgos', t: 'Riesgos y RFIs', corto: 'Riesgos', I: IcoRiesgos },
 ];
 
-export function Layout() {
+function MenuUsuario() {
   const { esEditor, usuario, logout, modo } = useAuth();
-  const [menuUsuario, setMenuUsuario] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setAbierto(false);
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}
+        className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors ${esEditor ? 'border-cobre-500 bg-cobre-500 text-white hover:bg-cobre-600' : 'border-cobre-500 text-cobre-600 hover:bg-cobre-50'}`}>
+        <IcoUsuario />
+        <span className="hidden sm:inline">{esEditor ? 'Editor' : 'Consulta'}</span>
+        <span className="text-[10px]">▾</span>
+      </button>
+      {abierto && (
+        <div className="absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-lg border border-linea bg-white text-sm shadow-xl" onClick={() => setAbierto(false)}>
+          <div className="border-b border-linea bg-arena-2 px-4 py-3">
+            <div className="sobretitulo !text-gris">{esEditor ? 'Sesión de editor' : 'Modo consulta'}</div>
+            <div className="mt-0.5 truncate text-navy-800">{esEditor ? usuario : 'Solo lectura'}</div>
+            {modo === 'local' && <div className="mt-1 text-xs text-amber-700">● Modo local (datos en este navegador)</div>}
+          </div>
+          <Link to="/ajustes" className="flex items-center gap-2 px-4 py-2.5 text-tinta hover:bg-arena"><IcoAjustes /> Ajustes</Link>
+          {esEditor
+            ? <button className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-tinta hover:bg-arena" onClick={logout}>↩ Cerrar sesión</button>
+            : <Link to="/login" className="flex items-center gap-2 px-4 py-2.5 font-medium text-cobre-600 hover:bg-arena">→ Acceso editor</Link>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Layout() {
   const loc = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [loc.pathname]);
 
   return (
-    <div className="min-h-screen pb-16 md:pb-0 md:pl-60">
-      {/* Barra lateral (escritorio) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-slate-900 text-slate-200 md:flex">
-        <div className="border-b border-slate-800 px-5 py-4">
-          <div className="text-xs font-medium uppercase tracking-wider text-amber-400">{PROYECTO.empresa}</div>
-          <div className="text-base font-semibold text-white">PFS Chapi 30 KTPA</div>
-          <div className="text-xs text-slate-400">Control del estudio de prefactibilidad</div>
-        </div>
-        <nav className="flex-1 space-y-0.5 p-3">
-          {[...MENU, { a: '/ajustes', t: 'Ajustes', corto: 'Ajustes', i: '⚙' }].map((m) => (
-            <NavLink key={m.a} to={m.a} end={m.a === '/'}
-              className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-slate-800 font-medium text-white' : 'text-slate-300 hover:bg-slate-800/60'}`}>
-              <span className="w-4 text-center text-amber-400">{m.i}</span>{m.t}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="border-t border-slate-800 p-3 text-xs">
-          {esEditor ? (
-            <>
-              <div className="truncate text-slate-400">Editor: <span className="text-slate-200">{usuario}</span></div>
-              <button className="mt-2 w-full rounded-lg border border-slate-700 px-3 py-1.5 text-slate-200 hover:bg-slate-800" onClick={logout}>Cerrar sesión</button>
-            </>
-          ) : (
-            <>
-              <div className="text-slate-400">Modo consulta (solo lectura)</div>
-              <Link to="/login" className="mt-2 block rounded-lg border border-slate-700 px-3 py-1.5 text-center text-slate-200 hover:bg-slate-800">Acceso editor</Link>
-            </>
-          )}
-          {modo === 'local' && <div className="mt-2 text-amber-400">● Modo local (navegador)</div>}
-        </div>
-      </aside>
-
-      {/* Cabecera (móvil) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-slate-900 px-4 py-3 text-white md:hidden">
-        <div>
-          <div className="text-[10px] font-medium uppercase tracking-wider text-amber-400">{PROYECTO.empresa}</div>
-          <div className="text-sm font-semibold">PFS Chapi 30 KTPA</div>
-        </div>
-        <div className="relative">
-          <button className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs" onClick={() => setMenuUsuario((v) => !v)} aria-expanded={menuUsuario}>
-            {esEditor ? '✎ Editor' : '👁 Consulta'} ▾
-          </button>
-          {menuUsuario && (
-            <div className="absolute right-0 mt-2 w-48 rounded-lg bg-white p-1 text-sm text-slate-700 shadow-lg" onClick={() => setMenuUsuario(false)}>
-              <Link to="/ajustes" className="block rounded px-3 py-2 hover:bg-slate-100">⚙ Ajustes</Link>
-              {esEditor
-                ? <button className="block w-full rounded px-3 py-2 text-left hover:bg-slate-100" onClick={logout}>Cerrar sesión</button>
-                : <Link to="/login" className="block rounded px-3 py-2 hover:bg-slate-100">Acceso editor</Link>}
-              {modo === 'local' && <div className="px-3 py-1 text-xs text-amber-700">Modo local (navegador)</div>}
-            </div>
-          )}
+    <div className="min-h-screen pb-20 lg:pb-10">
+      <header className="sticky top-0 z-30 border-b border-linea bg-[#f8f8f8]/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-screen-2xl items-center gap-6 px-4 sm:px-6">
+          <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="Inicio">
+            <img src="/marca/quilla-logo.png" alt="Quilla Resources" className="hidden h-7 w-auto sm:block" />
+            <img src="/marca/quilla-iso.png" alt="Quilla Resources" className="h-9 w-9 sm:hidden" />
+            <span className="border-l border-linea pl-3 leading-tight">
+              <span className="block text-sm font-semibold text-navy-800">PFS Chapi</span>
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-gris">30 KTPA</span>
+            </span>
+          </Link>
+          <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex">
+            {MENU.map((m) => (
+              <NavLink key={m.a} to={m.a} end={m.a === '/'}
+                className={({ isActive }) => `relative px-4 py-5 text-sm transition-colors ${isActive ? 'font-medium text-cobre-600 after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-cobre-500' : 'text-tinta hover:text-cobre-600'}`}>
+                {m.t}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto lg:ml-0"><MenuUsuario /></div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-screen-2xl p-3 sm:p-6" key={loc.pathname}>
+      <main className="mx-auto max-w-screen-2xl px-3 py-4 sm:px-6 sm:py-6">
         <Outlet />
       </main>
 
-      {/* Navegación inferior (móvil) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white md:hidden">
+      {/* Navegación inferior (celular y tablet) */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-linea bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {MENU.map((m) => (
           <NavLink key={m.a} to={m.a} end={m.a === '/'}
-            className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] ${isActive ? 'font-semibold text-marca-600' : 'text-slate-500'}`}>
-            <span className="text-base leading-none">{m.i}</span>{m.corto}
+            className={({ isActive }) => `relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] ${isActive ? 'font-semibold text-cobre-600 before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:bg-cobre-500' : 'text-gris'}`}>
+            <m.I />{m.corto}
           </NavLink>
         ))}
       </nav>

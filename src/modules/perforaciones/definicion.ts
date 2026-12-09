@@ -13,11 +13,11 @@ export const defPerforaciones: ModuloDef<'perforaciones'> = {
     { key: 'sondaje', etiqueta: 'Sondaje', tipo: 'texto', requerido: true, placeholder: 'PN-DDH-001', principal: true },
     { key: 'zona', etiqueta: 'Zona', tipo: 'opcion', opciones: ZONAS, requerido: true },
     { key: 'tipo', etiqueta: 'Tipo', tipo: 'opcion', opciones: TIPOS_SONDAJE, requerido: true },
-    { key: 'metros_plan', etiqueta: 'Metros planificados', tipo: 'numero', min: 0 },
-    { key: 'metros_ejec', etiqueta: 'Metros ejecutados', tipo: 'numero', min: 0 },
+    { key: 'metros_plan', etiqueta: 'M. planificados', tipo: 'numero', min: 0 },
+    { key: 'metros_ejec', etiqueta: 'M. ejecutados', tipo: 'numero', min: 0 },
     { key: 'estado', etiqueta: 'Estado', tipo: 'opcion', opciones: ESTADOS_PERFORACION, requerido: true },
-    { key: 'muestras_enviadas', etiqueta: 'Muestras enviadas', tipo: 'entero', min: 0 },
-    { key: 'muestras_resultados', etiqueta: 'Muestras con resultados', tipo: 'entero', min: 0 },
+    { key: 'muestras_enviadas', etiqueta: 'Muestras enviadas', tipo: 'entero', min: 0, ocultoEnTabla: true },
+    { key: 'muestras_resultados', etiqueta: 'Muestras con resultados', tipo: 'entero', min: 0, ocultoEnTabla: true },
     { key: 'laboratorio', etiqueta: 'Laboratorio', tipo: 'texto', sugerencias: LABORATORIOS_SUGERIDOS },
   ],
   calculadas: [
@@ -25,6 +25,7 @@ export const defPerforaciones: ModuloDef<'perforaciones'> = {
     { key: 'pct_resultados', etiqueta: '% Resultados', tipo: 'porcentaje', valor: (f) => (f.muestras_enviadas ? pct(f.muestras_resultados, f.muestras_enviadas) : null) },
   ],
   filtros: ['zona', 'tipo', 'estado'],
+  enTarjeta: ['metros_ejec', 'laboratorio', 'pct_metros', 'pct_resultados'],
   porDefecto: () => ({ tipo: 'DDH', estado: 'Programado', metros_plan: 0, metros_ejec: 0, muestras_enviadas: 0, muestras_resultados: 0, laboratorio: '' }),
   validar: (f) =>
     (f.muestras_resultados ?? 0) > (f.muestras_enviadas ?? 0) ? ['Las muestras con resultados no pueden superar a las enviadas.'] : [],

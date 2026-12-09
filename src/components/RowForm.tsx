@@ -96,11 +96,11 @@ export function RowForm<K extends NombreTabla>({ def, fila, onGuardar, onCerrar 
                 {c.tipo === 'moneda' && ' (USD)'}{c.tipo === 'porcentaje' && ' (0–100)'}
               </label>
               {control}
-              {c.ayuda && <p className="mt-1 text-xs text-slate-500">{c.ayuda}</p>}
+              {c.ayuda && <p className="mt-1 text-xs text-gris">{c.ayuda}</p>}
             </div>
           );
         })}
-        <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+        <label className="flex items-center gap-2 text-sm text-tinta sm:col-span-2">
           <input type="checkbox" checked={esEjemplo} onChange={(e) => setEsEjemplo(e.target.checked)} className="h-4 w-4 accent-violet-600" />
           Marcar como dato de <strong className="text-violet-700">ejemplo</strong> (no real)
         </label>

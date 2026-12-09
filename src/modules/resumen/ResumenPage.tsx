@@ -2,24 +2,49 @@ import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTabla } from '../../hooks/useTabla';
 import { useConfig } from '../../hooks/useConfig';
-import { Aviso, Barra, KpiCard } from '../../components/ui';
+import { Aviso, Barra, Encabezado } from '../../components/ui';
+import { IcoAlerta, IcoFlecha } from '../../components/iconos';
 import {
   avancePlanificadoPonderado, avancePonderado, avancePorEspecialidad, curvaS, entregableVencido, metrosPorZona,
-  ms, resumenRegistros, totalesCostos, totalesPerforacion,
+  ms, registroAbierto, registroVencido, resumenRegistros, totalesCostos, totalesPerforacion,
 } from '../../lib/calculos';
 import { fmtFecha, fmtNum, fmtPct, fmtUSDCompacto, hoyISO } from '../../lib/formato';
-import { PROYECTO } from '../../config/catalogos';
-import { GraficoCurvaS, GraficoEspecialidad, GraficoMetrosZona } from './graficos';
+import { GraficoCurvaS, GraficoEspecialidad, GraficoMetrosZona, COLOR_PLAN, COLOR_REAL } from './graficos';
 
-function Panel({ titulo, children, accion }: { titulo: string; children: ReactNode; accion?: ReactNode }) {
+function Panel({ titulo, sobretitulo, children, enlace, className = '' }: {
+  titulo: string; sobretitulo?: string; children: ReactNode; enlace?: string; className?: string;
+}) {
   return (
-    <section className="tarjeta p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-800">{titulo}</h2>
-        {accion}
+    <section className={`tarjeta p-4 sm:p-5 ${className}`}>
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div>
+          {sobretitulo && <div className="sobretitulo">{sobretitulo}</div>}
+          <h2 className="text-base font-semibold text-navy-800">{titulo}</h2>
+        </div>
+        {enlace && <Link to={enlace} className="flex shrink-0 items-center gap-1 text-xs font-medium text-cobre-600 hover:underline">Ver detalle <IcoFlecha /></Link>}
       </div>
       {children}
     </section>
+  );
+}
+
+function DatoBanda({ titulo, valor, detalle, pct, alerta, a }: { titulo: string; valor: ReactNode; detalle: ReactNode; pct?: number; alerta?: boolean; a: string }) {
+  return (
+    <Link to={a} className="group rounded-lg border border-white/10 bg-white/[0.06] p-4 transition-colors hover:bg-white/[0.12]">
+      <div className="sobretitulo !text-claro/70">{titulo}</div>
+      <div className={`mt-1 text-2xl font-semibold tabular-nums ${alerta ? 'text-[#ffb4a1]' : 'text-white'}`}>{valor}</div>
+      {pct != null && <div className="mt-2"><Barra pct={pct} color="bg-cobre-400" /></div>}
+      <div className="mt-1.5 text-xs text-claro/80">{detalle}</div>
+    </Link>
+  );
+}
+
+function Leyenda() {
+  return (
+    <div className="flex gap-4 text-xs text-gris">
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COLOR_REAL }} />Real</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COLOR_PLAN }} />Planificado</span>
+    </div>
   );
 }
 
@@ -33,91 +58,161 @@ export default function ResumenPage() {
 
   const d = useMemo(() => {
     const e = ent.filas;
+    const t = ms(hoy)!;
+    const ini = ms(cfg.fecha_inicio_pfs)!, fin = ms(cfg.fecha_fin_pfs)!;
     return {
       avance: avancePonderado(e),
-      plan: avancePlanificadoPonderado(e, ms(hoy)!),
+      plan: avancePlanificadoPonderado(e, t),
+      tiempo: fin > ini ? Math.max(0, Math.min(100, ((t - ini) / (fin - ini)) * 100)) : 0,
       porEsp: avancePorEspecialidad(e).filter((x) => x.n > 0),
       curva: curvaS(e, cfg, hoy),
-      vencidos: e.filter((x) => entregableVencido(x, hoy)).length,
+      entVencidos: e.filter((x) => entregableVencido(x, hoy)),
       perf: totalesPerforacion(per.filas),
+      suspendidos: per.filas.filter((p) => p.estado === 'Suspendido'),
       zonas: metrosPorZona(per.filas),
       costos: totalesCostos(cos.filas),
+      sobrecosto: cos.filas.filter((c) => c.ejecutado_usd > c.presupuesto_usd),
       reg: resumenRegistros(rie.filas, hoy),
-      hayEjemplo: [e, per.filas, cos.filas, rie.filas].some((t) => t.some((f) => f.es_ejemplo)),
+      altos: rie.filas.filter((r) => r.tipo === 'Riesgo' && r.nivel === 'Alto' && registroAbierto(r)),
+      regVencidos: rie.filas.filter((r) => registroVencido(r, hoy)),
+      hayEjemplo: [e, per.filas, cos.filas, rie.filas].some((x) => x.some((f) => f.es_ejemplo)),
+      vacio: [e, per.filas, cos.filas, rie.filas].every((x) => !x.length),
     };
   }, [ent.filas, per.filas, cos.filas, rie.filas, cfg, hoy]);
 
   const cargando = ent.cargando || per.cargando || cos.cargando || rie.cargando;
-  const errores = [ent.error, per.error, cos.error, rie.error].filter(Boolean);
+  const errores = [ent.error, per.error, cos.error, rie.error].filter(Boolean) as string[];
   const desvio = d.avance - d.plan;
-  const verMas = (a: string) => <Link to={a} className="text-xs font-medium text-marca-600 hover:underline">Ver detalle →</Link>;
+
+  const alertas: { texto: ReactNode; detalle: string; a: string; grave: boolean }[] = [
+    ...(d.altos.length ? [{ texto: <><strong>{d.altos.length}</strong> riesgo(s) alto(s) abierto(s)</>, detalle: d.altos.slice(0, 2).map((r) => r.descripcion).join(' · '), a: '/riesgos', grave: true }] : []),
+    ...(d.entVencidos.length ? [{ texto: <><strong>{d.entVencidos.length}</strong> entregable(s) vencido(s)</>, detalle: d.entVencidos.slice(0, 2).map((x) => x.codigo).join(' · '), a: '/entregables', grave: true }] : []),
+    ...(d.regVencidos.length ? [{ texto: <><strong>{d.regVencidos.length}</strong> riesgo(s)/RFI(s)/acuerdo(s) vencido(s)</>, detalle: 'Fecha límite pasada y no cerrados', a: '/riesgos', grave: true }] : []),
+    ...(d.sobrecosto.length ? [{ texto: <><strong>{d.sobrecosto.length}</strong> partida(s) sobre presupuesto</>, detalle: d.sobrecosto.slice(0, 2).map((c) => c.partida).join(' · '), a: '/costos', grave: true }] : []),
+    ...(d.suspendidos.length ? [{ texto: <><strong>{d.suspendidos.length}</strong> sondaje(s) suspendido(s)</>, detalle: d.suspendidos.map((p) => p.sondaje).join(' · '), a: '/perforaciones', grave: false }] : []),
+    ...(d.perf.pendientes > 0 ? [{ texto: <><strong>{fmtNum(d.perf.pendientes)}</strong> muestras esperando resultados</>, detalle: 'Enviadas a laboratorio sin resultados', a: '/perforaciones', grave: false }] : []),
+  ];
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Resumen de la PFS</h1>
-        <p className="text-sm text-slate-500">
-          {PROYECTO.nombre} · {PROYECTO.empresa} · Periodo {fmtFecha(cfg.fecha_inicio_pfs)} – {fmtFecha(cfg.fecha_fin_pfs)} · Corte {fmtFecha(hoy)}
-        </p>
-      </header>
+      <Encabezado
+        sobretitulo="Estudio de Prefactibilidad · Quilla Resources"
+        titulo="Proyecto Chapi 30 KTPA"
+        descripcion={<>Periodo PFS {fmtFecha(cfg.fecha_inicio_pfs)} – {fmtFecha(cfg.fecha_fin_pfs)} · Corte al {fmtFecha(hoy)}</>}
+      >
+        <div className="grid gap-4 lg:grid-cols-[1.1fr_2fr]">
+          <div className="rounded-lg bg-white p-5 text-tinta">
+            <div className="sobretitulo">Avance ponderado de la PFS</div>
+            <div className="mt-1 flex items-end gap-3">
+              <span className="text-5xl font-bold tabular-nums text-navy-800">{fmtNum(d.avance, 1)}<span className="text-2xl">%</span></span>
+              <span className={`mb-2 rounded px-2 py-0.5 text-sm font-semibold ${desvio < 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                {desvio >= 0 ? '+' : ''}{fmtNum(desvio, 1)} pp
+              </span>
+            </div>
+            <div className="mt-4 space-y-2.5 text-xs">
+              <div><div className="mb-1 flex justify-between"><span>Real</span><span className="tabular-nums">{fmtPct(d.avance)}</span></div><Barra pct={d.avance} alto="h-2" color="bg-cobre-500" /></div>
+              <div><div className="mb-1 flex justify-between"><span>Planificado a hoy</span><span className="tabular-nums">{fmtPct(d.plan)}</span></div><Barra pct={d.plan} alto="h-2" color="bg-[#3A6EA5]" /></div>
+              <div><div className="mb-1 flex justify-between text-gris"><span>Tiempo transcurrido</span><span className="tabular-nums">{fmtPct(d.tiempo)}</span></div><Barra pct={d.tiempo} alto="h-2" color="bg-gray-400" /></div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <DatoBanda a="/perforaciones" titulo="Metros perforados" valor={`${fmtNum(d.perf.ejec)} m`} pct={d.perf.pctMetros}
+              detalle={`de ${fmtNum(d.perf.plan)} m planificados · ${fmtPct(d.perf.pctMetros)}`} />
+            <DatoBanda a="/costos" titulo="Costo ejecutado" valor={fmtUSDCompacto(d.costos.ejecutado)} pct={d.costos.pctEjecutado}
+              detalle={`de ${fmtUSDCompacto(d.costos.presupuesto)} · comprometido ${fmtPct(d.costos.pctComprometido)}`} />
+            <DatoBanda a="/riesgos" titulo="Riesgos abiertos" valor={d.reg.riesgosAbiertos} alerta={d.reg.riesgosPorNivel.Alto > 0}
+              detalle={`${d.reg.riesgosPorNivel.Alto} altos · ${d.reg.riesgosPorNivel.Medio} medios · ${d.reg.riesgosPorNivel.Bajo} bajos`} />
+            <DatoBanda a="/riesgos" titulo="RFIs abiertos" valor={d.reg.rfisAbiertos} alerta={d.reg.vencidos > 0}
+              detalle={`${d.reg.acuerdosAbiertos} acuerdos pendientes · ${d.reg.vencidos} vencidos`} />
+          </div>
+        </div>
+      </Encabezado>
 
       {d.hayEjemplo && (
         <Aviso tipo="ejemplo">
-          <strong>Atención:</strong> este tablero incluye <strong>datos de ejemplo</strong> (marcados “EJEMPLO”) que no son reales.
-          Puedes borrarlos desde <Link to="/ajustes" className="underline">Ajustes</Link>.
+          Este tablero incluye <strong>datos de ejemplo</strong> que no son reales. Puedes borrarlos en <Link to="/ajustes" className="font-medium underline">Ajustes</Link>.
+        </Aviso>
+      )}
+      {d.vacio && !cargando && (
+        <Aviso tipo="info">
+          Aún no hay datos. El editor puede cargarlos en cada módulo con <strong>＋ Nuevo</strong> o <strong>Importar</strong> (Excel/CSV),
+          o cargar datos de ejemplo desde <Link to="/ajustes" className="font-medium underline">Ajustes</Link>.
         </Aviso>
       )}
       {errores.map((e) => <Aviso key={e} tipo="error">{e}</Aviso>)}
-      {cargando && <p className="text-sm text-slate-500">Cargando…</p>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <KpiCard titulo="Avance ponderado PFS" valor={fmtPct(d.avance)} pct={d.avance}
-          detalle={<>Plan a hoy {fmtPct(d.plan)} · <span className={desvio < 0 ? 'font-semibold text-red-600' : 'font-semibold text-emerald-700'}>{desvio >= 0 ? '+' : ''}{fmtNum(desvio, 1)} pp</span></>} />
-        <KpiCard titulo="Metros perforados" valor={`${fmtNum(d.perf.ejec)} m`} pct={d.perf.pctMetros}
-          detalle={`de ${fmtNum(d.perf.plan)} m planificados (${fmtPct(d.perf.pctMetros)})`} />
-        <KpiCard titulo="Costo ejecutado" valor={fmtUSDCompacto(d.costos.ejecutado)} pct={d.costos.pctEjecutado}
-          detalle={`de ${fmtUSDCompacto(d.costos.presupuesto)} (${fmtPct(d.costos.pctEjecutado)}) · comprometido ${fmtPct(d.costos.pctComprometido)}`} />
-        <KpiCard titulo="Riesgos abiertos" valor={d.reg.riesgosAbiertos} alerta={d.reg.riesgosPorNivel.Alto > 0}
-          detalle={`${d.reg.riesgosPorNivel.Alto} alto · ${d.reg.riesgosPorNivel.Medio} medio · ${d.reg.riesgosPorNivel.Bajo} bajo`} />
-        <KpiCard titulo="RFIs abiertos" valor={d.reg.rfisAbiertos} alerta={d.reg.vencidos > 0}
-          detalle={`${d.reg.vencidos} registro(s) vencido(s) · ${d.vencidos} entregable(s) vencido(s)`} />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel titulo="Curva S – avance ponderado planificado vs real" accion={verMas('/entregables')}>
-          {d.curva.length ? <GraficoCurvaS datos={d.curva} hoy={hoy} /> : <p className="text-sm text-slate-500">Configura las fechas de la PFS en Ajustes.</p>}
-          <p className="mt-2 text-xs text-slate-500">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Panel className="xl:col-span-2" sobretitulo="Entregables ponderados" titulo="Curva S – planificado vs real" enlace="/entregables">
+          <div className="mb-2"><Leyenda /></div>
+          {d.curva.length ? <GraficoCurvaS datos={d.curva} hoy={hoy} /> : <p className="text-sm text-gris">Configura las fechas de la PFS en Ajustes.</p>}
+          <p className="mt-3 text-xs leading-relaxed text-gris">
             Planificado: cada entregable avanza linealmente entre su inicio y su fin planificado, ponderado por su peso.
-            Real: se usa el % de avance actual; para fechas pasadas se supone avance lineal hasta hoy o hasta el fin real.
+            Real: % de avance actual; para fechas pasadas se supone avance lineal hasta hoy o hasta su fin real.
           </p>
         </Panel>
-        <Panel titulo="Metros por zona – planificados vs ejecutados" accion={verMas('/perforaciones')}>
-          <GraficoMetrosZona datos={d.zonas} />
+        <Panel sobretitulo="Seguimiento" titulo="Requiere atención">
+          {alertas.length ? (
+            <ul className="space-y-2">
+              {alertas.map((al, i) => (
+                <li key={i}>
+                  <Link to={al.a} className={`flex gap-3 rounded-md border p-3 transition-colors hover:bg-arena ${al.grave ? 'border-red-200' : 'border-linea'}`}>
+                    <span className={`mt-0.5 ${al.grave ? 'text-red-600' : 'text-amber-600'}`}><IcoAlerta /></span>
+                    <span className="min-w-0 text-sm">
+                      <span className="block text-navy-800">{al.texto}</span>
+                      {al.detalle && <span className="mt-0.5 block truncate text-xs text-gris">{al.detalle}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">✓ Sin alertas por ahora.</p>}
         </Panel>
       </div>
 
-      <Panel titulo="Avance por especialidad" accion={verMas('/entregables')}>
-        <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Panel sobretitulo="Entregables" titulo="Avance por especialidad" enlace="/entregables">
+          <div className="mb-2"><Leyenda /></div>
           <GraficoEspecialidad datos={d.porEsp} />
-          <table className="w-full self-start text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500">
-              <tr><th className="py-1.5">Especialidad</th><th className="py-1.5 text-right">N.º</th><th className="py-1.5 text-right">Peso</th><th className="py-1.5 pl-3">Real</th></tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <table className="mt-4 w-full text-sm">
+            <thead><tr className="border-b border-linea font-mono text-[11px] uppercase tracking-wider text-gris">
+              <th className="py-2 text-left font-normal">Especialidad</th><th className="py-2 text-right font-normal">Entreg.</th>
+              <th className="py-2 text-right font-normal">Peso</th><th className="py-2 text-right font-normal">Plan</th><th className="py-2 text-right font-normal">Real</th>
+            </tr></thead>
+            <tbody>
               {d.porEsp.map((x) => (
-                <tr key={x.especialidad}>
-                  <td className="py-1.5 text-slate-800">{x.especialidad}</td>
-                  <td className="py-1.5 text-right tabular-nums">{x.n}</td>
-                  <td className="py-1.5 text-right tabular-nums">{fmtNum(x.peso, 1)}</td>
-                  <td className="py-1.5 pl-3">
-                    <div className="flex items-center gap-2"><Barra pct={x.avance} color="bg-[#257de0]" /><span className="w-14 shrink-0 whitespace-nowrap text-right text-xs tabular-nums">{fmtPct(x.avance)}</span></div>
-                  </td>
+                <tr key={x.especialidad} className="border-b border-linea/60 last:border-0">
+                  <td className="py-2 text-navy-800">{x.especialidad}</td>
+                  <td className="py-2 text-right tabular-nums">{x.n}</td>
+                  <td className="py-2 text-right tabular-nums">{fmtNum(x.peso, 1)}</td>
+                  <td className="py-2 text-right tabular-nums text-gris">{fmtPct(x.planificado)}</td>
+                  <td className={`py-2 text-right font-medium tabular-nums ${x.avance < x.planificado - 5 ? 'text-red-700' : 'text-navy-800'}`}>{fmtPct(x.avance)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-      </Panel>
+        </Panel>
+        <Panel sobretitulo="Perforaciones" titulo="Metros por zona – planificados vs ejecutados" enlace="/perforaciones">
+          <div className="mb-2"><Leyenda /></div>
+          <GraficoMetrosZona datos={d.zonas} />
+          <table className="mt-4 w-full text-sm">
+            <thead><tr className="border-b border-linea font-mono text-[11px] uppercase tracking-wider text-gris">
+              <th className="py-2 text-left font-normal">Zona</th><th className="py-2 text-right font-normal">Sondajes</th>
+              <th className="py-2 text-right font-normal">Plan (m)</th><th className="py-2 text-right font-normal">Ejec. (m)</th><th className="py-2 text-right font-normal">%</th>
+            </tr></thead>
+            <tbody>
+              {d.zonas.map((z) => (
+                <tr key={z.zona} className="border-b border-linea/60 last:border-0">
+                  <td className="py-2 text-navy-800">{z.zona}</td>
+                  <td className="py-2 text-right tabular-nums">{z.sondajes}</td>
+                  <td className="py-2 text-right tabular-nums">{fmtNum(z.plan)}</td>
+                  <td className="py-2 text-right tabular-nums">{fmtNum(z.ejec)}</td>
+                  <td className="py-2 text-right font-medium tabular-nums">{fmtPct(z.pct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+      </div>
     </div>
   );
 }

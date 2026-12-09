@@ -5,7 +5,7 @@ import { Badge, Barra } from './ui';
 type Tipo = CampoDef<unknown>['tipo'] | CalculadaDef<unknown>['tipo'];
 
 export function Celda({ tipo, valor }: { tipo: Tipo; valor: unknown }) {
-  if (valor == null || valor === '') return <span className="text-slate-400">—</span>;
+  if (valor == null || valor === '') return <span className="text-gris">—</span>;
   switch (tipo) {
     case 'opcion':
       return <Badge valor={String(valor)} />;

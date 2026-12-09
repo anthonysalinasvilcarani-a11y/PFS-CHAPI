@@ -27,11 +27,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto mt-8 max-w-sm">
-      <form onSubmit={enviar} className="tarjeta space-y-4 p-6">
+    <div className="mx-auto mt-6 max-w-sm sm:mt-12">
+      <form onSubmit={enviar} className="tarjeta space-y-4 overflow-hidden p-0">
+        <div className="bg-gradient-to-br from-navy-800 to-navy-950 px-6 py-6 text-white">
+          <img src="/marca/quilla-iso.png" alt="" className="mb-3 h-10 w-10" />
+          <div className="sobretitulo !text-cobre-400">PFS Chapi 30 KTPA</div>
+          <h1 className="text-xl font-bold">Acceso del editor</h1>
+        </div>
+        <div className="space-y-4 px-6 pb-6">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Acceso del editor</h1>
-          <p className="text-sm text-slate-500">Solo el editor puede modificar datos. Los demás usuarios pueden consultar sin iniciar sesión.</p>
+          <p className="text-sm text-gris">Solo el editor puede modificar datos. Los demás usuarios pueden consultar sin iniciar sesión.</p>
         </div>
         {modo === 'supabase' ? (
           <>
@@ -49,6 +54,7 @@ export default function LoginPage() {
         )}
         {error && <Aviso tipo="error">{error}</Aviso>}
         <button className="btn-primario w-full" disabled={ocupado}>{ocupado ? 'Ingresando…' : 'Ingresar'}</button>
+        </div>
       </form>
     </div>
   );

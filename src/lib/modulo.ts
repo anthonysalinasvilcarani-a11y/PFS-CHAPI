@@ -28,6 +28,7 @@ export interface CalculadaDef<T> {
   etiqueta: string;
   tipo: 'numero' | 'moneda' | 'porcentaje' | 'texto';
   valor: (fila: T) => number | string | null;
+  ocultoEnTabla?: boolean;
 }
 
 export type Resaltado = 'rojo' | 'ambar' | null;
@@ -49,6 +50,10 @@ export interface ModuloDef<K extends NombreTabla> {
   /** Advertencias que no impiden guardar. */
   advertencias?: (fila: Partial<Tablas[K]>) => string[];
   resaltar?: (fila: Tablas[K]) => Resaltado;
+  /** Campo que se muestra como título bajo el principal (p. ej. el nombre bajo el código). */
+  subtitulo?: Extract<keyof Tablas[K], string>;
+  /** Claves (campos o calculadas) que aparecen en la tarjeta compacta del celular. */
+  enTarjeta?: string[];
   /** Fila de totales (clave del campo o calculada → texto). */
   totales?: (filas: Tablas[K][]) => Record<string, string>;
 }

@@ -72,15 +72,15 @@ export function ImportDialog<K extends NombreTabla>({ def, onImportar, onCerrar 
       </>}
     >
       <div className="space-y-4 text-sm">
-        <p className="text-slate-600">
+        <p className="text-tinta">
           Sube un archivo <strong>.xlsx</strong> o <strong>.csv</strong> cuya primera fila tenga los encabezados de la tabla
           (los mismos que genera “Exportar”). Las columnas “(calculado)” se ignoran.{' '}
           <button className="font-medium text-marca-600 underline" onClick={() => descargarPlantilla(def)}>Descargar plantilla</button>
         </p>
-        <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-marca-500">
+        <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-linea p-6 text-center hover:border-cobre-500">
           <span className="text-2xl">📄</span>
-          <span className="font-medium text-slate-700">{nombre || 'Seleccionar archivo'}</span>
-          <span className="text-xs text-slate-500">.xlsx o .csv (separador ; o ,)</span>
+          <span className="font-medium text-tinta">{nombre || 'Seleccionar archivo'}</span>
+          <span className="text-xs text-gris">.xlsx o .csv (separador ; o ,)</span>
           <input type="file" accept=".xlsx,.csv,.txt" className="hidden" onChange={(e) => e.target.files?.[0] && analizar(e.target.files[0])} />
         </label>
         {error && <Aviso tipo="error">{error}</Aviso>}
@@ -91,7 +91,7 @@ export function ImportDialog<K extends NombreTabla>({ def, onImportar, onCerrar 
               {an.avisos > 0 && <> · {an.avisos} con advertencias</>}
             </Aviso>
             {an.faltantes.length > 0 && <Aviso tipo="error">Faltan columnas obligatorias: {an.faltantes.join(', ')}</Aviso>}
-            {an.ignorados.length > 0 && <p className="text-xs text-slate-500">Columnas ignoradas: {an.ignorados.join(', ')}</p>}
+            {an.ignorados.length > 0 && <p className="text-xs text-gris">Columnas ignoradas: {an.ignorados.join(', ')}</p>}
             {an.invalidas.length > 0 && (
               <div className="max-h-48 overflow-y-auto rounded-lg border border-red-200">
                 <table className="w-full text-xs">

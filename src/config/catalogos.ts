@@ -65,26 +65,31 @@ export type Nivel = (typeof NIVELES)[number];
 export const ESTADOS_REGISTRO = ['Abierto', 'En proceso', 'Cerrado'] as const;
 export type EstadoRegistro = (typeof ESTADOS_REGISTRO)[number];
 
-/** Colores por estado / nivel para las insignias. */
+/** Colores por estado / nivel para las insignias (paleta Quilla: navy + cobre, semáforo suave). */
+const GRIS = 'bg-arena text-gris ring-1 ring-inset ring-linea';
+const NAVY = 'bg-navy-100 text-navy-800';
+const VERDE = 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200';
+const AMBAR = 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200';
+const ROJO = 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-200';
 export const COLOR_ESTADO: Record<string, string> = {
-  'No iniciado': 'bg-slate-100 text-slate-700',
-  'En curso': 'bg-blue-100 text-blue-800',
-  'En revisión': 'bg-amber-100 text-amber-800',
-  Aprobado: 'bg-emerald-100 text-emerald-800',
-  Atrasado: 'bg-red-100 text-red-800',
-  Programado: 'bg-slate-100 text-slate-700',
-  'En ejecución': 'bg-blue-100 text-blue-800',
-  Completado: 'bg-emerald-100 text-emerald-800',
-  Suspendido: 'bg-red-100 text-red-800',
-  Abierto: 'bg-red-50 text-red-700',
-  'En proceso': 'bg-amber-100 text-amber-800',
-  Cerrado: 'bg-emerald-100 text-emerald-800',
-  Alto: 'bg-red-600 text-white',
+  'No iniciado': GRIS,
+  'En curso': NAVY,
+  'En revisión': AMBAR,
+  Aprobado: VERDE,
+  Atrasado: ROJO,
+  Programado: GRIS,
+  'En ejecución': NAVY,
+  Completado: VERDE,
+  Suspendido: ROJO,
+  Abierto: ROJO,
+  'En proceso': AMBAR,
+  Cerrado: VERDE,
+  Alto: 'bg-red-700 text-white',
   Medio: 'bg-amber-400 text-amber-950',
-  Bajo: 'bg-emerald-600 text-white',
-  Riesgo: 'bg-rose-100 text-rose-800',
-  RFI: 'bg-indigo-100 text-indigo-800',
-  Acuerdo: 'bg-teal-100 text-teal-800',
-  DDH: 'bg-stone-200 text-stone-800',
-  RC: 'bg-orange-100 text-orange-800',
+  Bajo: 'bg-emerald-700 text-white',
+  Riesgo: 'bg-cobre-50 text-cobre-700 ring-1 ring-inset ring-cobre-100',
+  RFI: NAVY,
+  Acuerdo: GRIS,
+  DDH: 'bg-navy-800 text-white',
+  RC: 'bg-cobre-500 text-white',
 };

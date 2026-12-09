@@ -15,7 +15,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<p className="p-6 text-sm text-slate-500">Cargando…</p>}>
+        <Suspense fallback={<p className="p-6 text-sm text-gris">Cargando…</p>}>
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<ResumenPage />} />
