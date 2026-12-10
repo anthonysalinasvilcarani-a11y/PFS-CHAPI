@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useConfig } from '../../hooks/useConfig';
 import { notificarCambio, repo } from '../../data';
 import { DATOS_EJEMPLO } from '../../data/ejemplo';
-import { NOMBRES_TABLA } from '../../types/models';
+import { TABLAS_CON_EJEMPLO } from '../../types/models';
 import { Aviso, Confirmar, Encabezado } from '../../components/ui';
 
 export default function AjustesPage() {
@@ -68,7 +68,7 @@ export default function AjustesPage() {
         {esEditor ? (
           <div className="flex flex-wrap gap-2">
             <button className="btn-sec" disabled={ocupado} onClick={() => ejecutar(async () => {
-              for (const t of NOMBRES_TABLA) { await repo.removeEjemplo(t); await repo.bulkInsert(t, DATOS_EJEMPLO[t] as never); }
+              for (const t of TABLAS_CON_EJEMPLO) { await repo.removeEjemplo(t); await repo.bulkInsert(t, DATOS_EJEMPLO[t] as never); }
             }, 'Datos de ejemplo cargados.')}>{ocupado ? 'Procesando…' : 'Cargar datos de ejemplo'}</button>
             <button className="btn-peligro" disabled={ocupado} onClick={() => setConfirmar('borrar')}>Borrar datos de ejemplo</button>
           </div>
@@ -80,7 +80,7 @@ export default function AjustesPage() {
         <Confirmar titulo="Borrar datos de ejemplo" textoOk="Borrar"
           mensaje="Se eliminarán todas las filas marcadas como ejemplo en los cuatro módulos. Los datos reales no se tocan."
           onCancelar={() => setConfirmar(null)}
-          onOk={() => { setConfirmar(null); ejecutar(async () => { for (const t of NOMBRES_TABLA) await repo.removeEjemplo(t); }, 'Datos de ejemplo eliminados.'); }} />
+          onOk={() => { setConfirmar(null); ejecutar(async () => { for (const t of TABLAS_CON_EJEMPLO) await repo.removeEjemplo(t); }, 'Datos de ejemplo eliminados.'); }} />
       )}
     </div>
   );

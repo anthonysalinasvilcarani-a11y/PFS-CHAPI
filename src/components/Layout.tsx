@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { IcoAjustes, IcoCostos, IcoEntregables, IcoPerforacion, IcoResumen, IcoRiesgos, IcoUsuario } from './iconos';
+import { IcoAjustes, IcoCostos, IcoCronograma, IcoEntregables, IcoPerforacion, IcoResumen, IcoRiesgos, IcoUsuario } from './iconos';
 
 const MENU = [
   { a: '/', t: 'Resumen', corto: 'Resumen', I: IcoResumen },
+  { a: '/cronograma', t: 'Cronograma', corto: 'Cronograma', I: IcoCronograma },
   { a: '/entregables', t: 'Entregables', corto: 'Entregables', I: IcoEntregables },
-  { a: '/perforaciones', t: 'Perforaciones', corto: 'Perforación', I: IcoPerforacion },
+  { a: '/perforaciones', t: 'Perforaciones', corto: 'Sondajes', I: IcoPerforacion },
   { a: '/costos', t: 'Costos', corto: 'Costos', I: IcoCostos },
   { a: '/riesgos', t: 'Riesgos y RFIs', corto: 'Riesgos', I: IcoRiesgos },
 ];
@@ -66,7 +67,7 @@ export function Layout() {
           <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex">
             {MENU.map((m) => (
               <NavLink key={m.a} to={m.a} end={m.a === '/'}
-                className={({ isActive }) => `relative px-4 py-5 text-sm transition-colors ${isActive ? 'font-medium text-cobre-600 after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-cobre-500' : 'text-tinta hover:text-cobre-600'}`}>
+                className={({ isActive }) => `relative px-3 py-5 text-sm xl:px-4 transition-colors ${isActive ? 'font-medium text-cobre-600 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-cobre-500' : 'text-tinta hover:text-cobre-600'}`}>
                 {m.t}
               </NavLink>
             ))}
@@ -80,10 +81,10 @@ export function Layout() {
       </main>
 
       {/* Navegación inferior (celular y tablet) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-linea bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-linea bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {MENU.map((m) => (
           <NavLink key={m.a} to={m.a} end={m.a === '/'}
-            className={({ isActive }) => `relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] ${isActive ? 'font-semibold text-cobre-600 before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:bg-cobre-500' : 'text-gris'}`}>
+            className={({ isActive }) => `relative flex min-w-0 flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] tracking-tight ${isActive ? 'font-semibold text-cobre-600 before:absolute before:inset-x-3 before:top-0 before:h-0.5 before:bg-cobre-500' : 'text-gris'}`}>
             <m.I />{m.corto}
           </NavLink>
         ))}

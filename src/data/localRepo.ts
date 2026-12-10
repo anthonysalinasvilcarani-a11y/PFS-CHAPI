@@ -1,10 +1,12 @@
 import type { ConfigProyecto, NombreTabla, Nueva, Tablas } from '../types/models';
-import { NOMBRES_TABLA } from '../types/models';
+import { TABLAS_CON_EJEMPLO } from '../types/models';
 import { CONFIG_POR_DEFECTO, type Repo } from './repo';
 import { DATOS_EJEMPLO } from './ejemplo';
+import { CRONOGRAMA_INICIAL, ESTADO_AREAS_INICIAL } from './cronogramaInicial';
 
 const PREFIJO = 'chapi-pfs:';
 const CLAVE_INICIALIZADO = PREFIJO + 'inicializado';
+const CLAVE_CRONOGRAMA = PREFIJO + 'cronograma-inicializado';
 
 function leer<K extends NombreTabla>(tabla: K): Tablas[K][] {
   try {
@@ -26,12 +28,19 @@ function nuevaFila<K extends NombreTabla>(datos: Nueva<Tablas[K]>): Tablas[K] {
 
 /** En el primer uso del navegador, carga los datos de ejemplo para que la app no se vea vacía. */
 function inicializar() {
-  if (localStorage.getItem(CLAVE_INICIALIZADO)) return;
-  for (const tabla of NOMBRES_TABLA) {
-    const filas = (DATOS_EJEMPLO[tabla] as Nueva<Tablas[typeof tabla]>[]).map((d) => nuevaFila(d));
-    escribir(tabla, filas as never);
+  if (!localStorage.getItem(CLAVE_INICIALIZADO)) {
+    for (const tabla of TABLAS_CON_EJEMPLO) {
+      const filas = (DATOS_EJEMPLO[tabla] as Nueva<Tablas[typeof tabla]>[]).map((d) => nuevaFila(d));
+      escribir(tabla, filas as never);
+    }
+    localStorage.setItem(CLAVE_INICIALIZADO, '1');
   }
-  localStorage.setItem(CLAVE_INICIALIZADO, '1');
+  // El cronograma (datos reales de la lámina) se agregó después: se siembra una sola vez.
+  if (!localStorage.getItem(CLAVE_CRONOGRAMA)) {
+    escribir('cronograma', CRONOGRAMA_INICIAL.map((d) => nuevaFila<'cronograma'>(d)));
+    escribir('estado_areas', ESTADO_AREAS_INICIAL.map((d) => nuevaFila<'estado_areas'>(d)));
+    localStorage.setItem(CLAVE_CRONOGRAMA, '1');
+  }
 }
 
 export function crearLocalRepo(): Repo {

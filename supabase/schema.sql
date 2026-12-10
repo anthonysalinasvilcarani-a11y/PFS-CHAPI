@@ -146,3 +146,8 @@ grant execute on function public.es_editor() to anon, authenticated;
 --  (y crear ese usuario en Authentication > Users > Add user).
 -- =====================================================================
 -- insert into public.editores (email) values ('editor@ejemplo.com') on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Módulo Cronograma: ejecutar también supabase/migracion_cronograma.sql
+-- (crea las tablas cronograma y estado_areas con sus permisos y datos iniciales).
+-- ---------------------------------------------------------------------

@@ -38,6 +38,8 @@ export interface ModuloDef<K extends NombreTabla> {
   titulo: string;
   descripcion: string;
   singular: string;
+  /** Texto del botón/título de alta, p. ej. "Nueva partida" (por defecto "Nuevo {singular}"). */
+  nuevo?: string;
   /** Nombre base para los archivos exportados. */
   archivo: string;
   campos: CampoDef<Tablas[K]>[];

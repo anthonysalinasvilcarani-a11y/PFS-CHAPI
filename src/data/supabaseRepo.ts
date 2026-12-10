@@ -1,12 +1,16 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { ConfigProyecto, NombreTabla, Tablas } from '../types/models';
-import { CONFIG_POR_DEFECTO, type Repo } from './repo';
+import { CONFIG_POR_DEFECTO, TABLA_FALTANTE, type Repo } from './repo';
 
 function fallo(error: { message: string } | null, accion: string): void {
   if (error) {
     const msg = /row-level security|permission denied/i.test(error.message)
       ? 'No tienes permisos de edición (inicia sesión como editor).'
-      : error.message;
+      : /could not find the table|relation .* does not exist|schema cache/i.test(error.message)
+        ? `${TABLA_FALTANTE} (ejecuta supabase/migracion_cronograma.sql en el SQL Editor).`
+        : /duplicate key|unique constraint/i.test(error.message)
+          ? 'Ya existe un registro con ese código.'
+          : error.message;
     throw new Error(`Error al ${accion}: ${msg}`);
   }
 }

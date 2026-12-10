@@ -1,6 +1,6 @@
 // DATOS DE EJEMPLO – NO SON DATOS REALES DEL PROYECTO.
 // Todas las filas llevan es_ejemplo = true y el prefijo "[EJEMPLO]" en su texto principal.
-import type { Costo, Entregable, Nueva, Perforacion, Registro, Tablas, NombreTabla } from '../types/models';
+import type { Costo, Entregable, Nueva, Perforacion, Registro, Tablas, TablaConEjemplo } from '../types/models';
 
 const E = '[EJEMPLO] ';
 
@@ -76,7 +76,7 @@ const riesgos: Nueva<Registro>[] = [
   ref_minuta, es_ejemplo: true,
 })) as Nueva<Registro>[];
 
-export const DATOS_EJEMPLO: { [K in NombreTabla]: Nueva<Tablas[K]>[] } = {
+export const DATOS_EJEMPLO: { [K in TablaConEjemplo]: Nueva<Tablas[K]>[] } = {
   entregables,
   perforaciones,
   costos,

@@ -7,6 +7,9 @@ import type {
   TipoRegistro,
   TipoSondaje,
   Zona,
+  AreaCronograma,
+  TipoActividad,
+  FormaActividad,
 } from '../config/catalogos';
 
 /** Campos comunes a todas las tablas. */
@@ -69,6 +72,33 @@ export interface Registro extends Base {
   ref_minuta: string;
 }
 
+/** Actividad o hito del cronograma macro de la PFS (Gantt). */
+export interface ActividadCronograma extends Base {
+  /** Código corto único, p. ej. GEO-03; se usa en las dependencias. */
+  codigo: string;
+  area: AreaCronograma;
+  responsable: string;
+  actividad: string;
+  forma: FormaActividad;
+  tipo: TipoActividad;
+  /** Opcional en hitos. */
+  fecha_inicio: Fecha;
+  fecha_fin: Fecha;
+  avance_pct: number;
+  /** Orden dentro del área (filas del Gantt). */
+  orden: number;
+  /** Códigos de las actividades predecesoras separados por coma. */
+  depende_de: string;
+}
+
+/** Nota del cuadro "Estado por área" del cronograma. */
+export interface NotaEstado extends Base {
+  tema: string;
+  nota: string;
+  fecha: Fecha;
+  orden: number;
+}
+
 export interface ConfigProyecto {
   id: number;
   fecha_inicio_pfs: string;
@@ -80,9 +110,14 @@ export interface Tablas {
   perforaciones: Perforacion;
   costos: Costo;
   riesgos: Registro;
+  cronograma: ActividadCronograma;
+  estado_areas: NotaEstado;
 }
 export type NombreTabla = keyof Tablas;
-export const NOMBRES_TABLA: NombreTabla[] = ['entregables', 'perforaciones', 'costos', 'riesgos'];
+/** Tablas que tienen datos de ejemplo (el cronograma se carga con datos reales de la lámina). */
+export const TABLAS_CON_EJEMPLO = ['entregables', 'perforaciones', 'costos', 'riesgos'] as const;
+export type TablaConEjemplo = (typeof TABLAS_CON_EJEMPLO)[number];
+export const NOMBRES_TABLA: NombreTabla[] = [...TABLAS_CON_EJEMPLO, 'cronograma', 'estado_areas'];
 
 /** Datos de una fila sin los campos gestionados por el sistema. */
 export type Nueva<T extends Base> = Omit<T, 'id' | 'created_at' | 'updated_at'>;

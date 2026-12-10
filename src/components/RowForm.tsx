@@ -44,7 +44,7 @@ export function RowForm<K extends NombreTabla>({ def, fila, onGuardar, onCerrar 
 
   return (
     <Modal
-      titulo={fila ? `Editar ${def.singular}` : `Nuevo ${def.singular}`}
+      titulo={fila ? `Editar ${def.singular}` : def.nuevo ?? `Nuevo ${def.singular}`}
       onCerrar={onCerrar}
       pie={<>
         <button type="button" className="btn-sec" onClick={onCerrar}>Cancelar</button>

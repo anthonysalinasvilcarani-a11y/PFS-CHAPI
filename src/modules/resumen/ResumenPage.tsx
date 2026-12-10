@@ -9,6 +9,8 @@ import {
   ms, registroAbierto, registroVencido, resumenRegistros, totalesCostos, totalesPerforacion,
 } from '../../lib/calculos';
 import { fmtFecha, fmtNum, fmtPct, fmtUSDCompacto, hoyISO } from '../../lib/formato';
+import { actividadAtrasada, proximosHitos } from '../cronograma/escala';
+import { TABLA_FALTANTE } from '../../data/repo';
 import { GraficoCurvaS, GraficoEspecialidad, GraficoMetrosZona, COLOR_PLAN, COLOR_REAL } from './graficos';
 
 function Panel({ titulo, sobretitulo, children, enlace, className = '' }: {
@@ -53,6 +55,7 @@ export default function ResumenPage() {
   const per = useTabla('perforaciones');
   const cos = useTabla('costos');
   const rie = useTabla('riesgos');
+  const cro = useTabla('cronograma');
   const { cfg } = useConfig();
   const hoy = hoyISO();
 
@@ -75,18 +78,22 @@ export default function ResumenPage() {
       reg: resumenRegistros(rie.filas, hoy),
       altos: rie.filas.filter((r) => r.tipo === 'Riesgo' && r.nivel === 'Alto' && registroAbierto(r)),
       regVencidos: rie.filas.filter((r) => registroVencido(r, hoy)),
+      hitos: proximosHitos(cro.filas, hoy, 5),
+      croAtrasadas: cro.filas.filter((a) => actividadAtrasada(a, hoy)),
       hayEjemplo: [e, per.filas, cos.filas, rie.filas].some((x) => x.some((f) => f.es_ejemplo)),
       vacio: [e, per.filas, cos.filas, rie.filas].every((x) => !x.length),
     };
-  }, [ent.filas, per.filas, cos.filas, rie.filas, cfg, hoy]);
+  }, [ent.filas, per.filas, cos.filas, rie.filas, cro.filas, cfg, hoy]);
 
   const cargando = ent.cargando || per.cargando || cos.cargando || rie.cargando;
-  const errores = [ent.error, per.error, cos.error, rie.error].filter(Boolean) as string[];
+  // Si falta la tabla del cronograma en Supabase, el aviso se muestra solo en la página Cronograma.
+  const errores = [ent.error, per.error, cos.error, rie.error, cro.error].filter((e) => e && !e.includes(TABLA_FALTANTE)) as string[];
   const desvio = d.avance - d.plan;
 
   const alertas: { texto: ReactNode; detalle: string; a: string; grave: boolean }[] = [
     ...(d.altos.length ? [{ texto: <><strong>{d.altos.length}</strong> riesgo(s) alto(s) abierto(s)</>, detalle: d.altos.slice(0, 2).map((r) => r.descripcion).join(' · '), a: '/riesgos', grave: true }] : []),
     ...(d.entVencidos.length ? [{ texto: <><strong>{d.entVencidos.length}</strong> entregable(s) vencido(s)</>, detalle: d.entVencidos.slice(0, 2).map((x) => x.codigo).join(' · '), a: '/entregables', grave: true }] : []),
+    ...(d.croAtrasadas.length ? [{ texto: <><strong>{d.croAtrasadas.length}</strong> actividad(es) del cronograma atrasada(s)</>, detalle: d.croAtrasadas.slice(0, 2).map((a) => `${a.area}: ${a.actividad}`).join(' · '), a: '/cronograma', grave: true }] : []),
     ...(d.regVencidos.length ? [{ texto: <><strong>{d.regVencidos.length}</strong> riesgo(s)/RFI(s)/acuerdo(s) vencido(s)</>, detalle: 'Fecha límite pasada y no cerrados', a: '/riesgos', grave: true }] : []),
     ...(d.sobrecosto.length ? [{ texto: <><strong>{d.sobrecosto.length}</strong> partida(s) sobre presupuesto</>, detalle: d.sobrecosto.slice(0, 2).map((c) => c.partida).join(' · '), a: '/costos', grave: true }] : []),
     ...(d.suspendidos.length ? [{ texto: <><strong>{d.suspendidos.length}</strong> sondaje(s) suspendido(s)</>, detalle: d.suspendidos.map((p) => p.sondaje).join(' · '), a: '/perforaciones', grave: false }] : []),
@@ -150,7 +157,8 @@ export default function ResumenPage() {
             Real: % de avance actual; para fechas pasadas se supone avance lineal hasta hoy o hasta su fin real.
           </p>
         </Panel>
-        <Panel sobretitulo="Seguimiento" titulo="Requiere atención">
+<div className="min-w-0 space-y-4">
+                <Panel sobretitulo="Seguimiento" titulo="Requiere atención">
           {alertas.length ? (
             <ul className="space-y-2">
               {alertas.map((al, i) => (
@@ -167,6 +175,20 @@ export default function ResumenPage() {
             </ul>
           ) : <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">✓ Sin alertas por ahora.</p>}
         </Panel>
+        <Panel sobretitulo="Cronograma" titulo="Próximos hitos" enlace="/cronograma">
+          {d.hitos.length ? (
+            <ul className="divide-y divide-linea/70 text-sm">
+              {d.hitos.map((h) => (
+                <li key={h.id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0"><span className="text-amber-500">★</span> <span className="text-navy-800">{h.actividad}</span>
+                    <span className="block truncate text-xs text-gris">{h.area}{h.responsable ? ` · ${h.responsable}` : ''}</span></span>
+                  <span className="shrink-0 font-mono text-xs text-cobre-600">{fmtFecha(h.fecha_fin)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-gris">{cro.error ? 'El cronograma aún no está disponible.' : 'No hay hitos pendientes.'}</p>}
+        </Panel>
+        </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">

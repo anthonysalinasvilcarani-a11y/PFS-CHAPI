@@ -65,6 +65,48 @@ export type Nivel = (typeof NIVELES)[number];
 export const ESTADOS_REGISTRO = ['Abierto', 'En proceso', 'Cerrado'] as const;
 export type EstadoRegistro = (typeof ESTADOS_REGISTRO)[number];
 
+// ---------- Cronograma macro (Macro PFS Schedule) ----------
+/** Áreas del cronograma, en inglés como en la lámina del proyecto. */
+export const AREAS_CRONOGRAMA = [
+  'Exploration Permits',
+  'Geology',
+  'PEA',
+  'Conceptual SX-EW',
+  'Metallurgical Tests',
+  'Geotech',
+  'Hydrogeology',
+  'Pre-Feasibility',
+  'MEIAd',
+  'Power Line',
+] as const;
+export type AreaCronograma = (typeof AREAS_CRONOGRAMA)[number];
+
+export const RESPONSABLES_CRONOGRAMA = ['MPC', 'GEODESIA', 'STANTEC', 'HLC', 'AMPHOS', 'TBD'] as const;
+
+export const FORMAS_ACTIVIDAD = ['Barra', 'Hito'] as const;
+export type FormaActividad = (typeof FORMAS_ACTIVIDAD)[number];
+
+/** Tipos de actividad (leyenda de la lámina) con su color en el Gantt. */
+export const TIPOS_ACTIVIDAD = [
+  'Licitación',
+  'Permisos ambientales',
+  'Perforación',
+  'Modelo 3D, ensayos, QAQC',
+  'Estudios de ingeniería',
+  'Pruebas metalúrgicas',
+  'Desarrollo / evaluación',
+] as const;
+export type TipoActividad = (typeof TIPOS_ACTIVIDAD)[number];
+export const COLOR_TIPO_ACTIVIDAD: Record<TipoActividad, { fondo: string; borde?: string }> = {
+  Licitación: { fondo: '#4E9A3A' },
+  'Permisos ambientales': { fondo: '#CDEBC6', borde: '#7FB877' },
+  Perforación: { fondo: '#2FA8E0' },
+  'Modelo 3D, ensayos, QAQC': { fondo: '#1F4E6E' },
+  'Estudios de ingeniería': { fondo: '#EFB08C' },
+  'Pruebas metalúrgicas': { fondo: '#C25AB8' },
+  'Desarrollo / evaluación': { fondo: '#9FB3C8' },
+};
+
 /** Colores por estado / nivel para las insignias (paleta Quilla: navy + cobre, semáforo suave). */
 const GRIS = 'bg-arena text-gris ring-1 ring-inset ring-linea';
 const NAVY = 'bg-navy-100 text-navy-800';
@@ -92,4 +134,6 @@ export const COLOR_ESTADO: Record<string, string> = {
   Acuerdo: GRIS,
   DDH: 'bg-navy-800 text-white',
   RC: 'bg-cobre-500 text-white',
+  Barra: NAVY,
+  Hito: 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-300',
 };

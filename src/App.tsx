@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const ResumenPage = lazy(() => import('./modules/resumen/ResumenPage'));
+const CronogramaPage = lazy(() => import('./modules/cronograma/CronogramaPage'));
 const EntregablesPage = lazy(() => import('./modules/entregables/EntregablesPage'));
 const PerforacionesPage = lazy(() => import('./modules/perforaciones/PerforacionesPage'));
 const CostosPage = lazy(() => import('./modules/costos/CostosPage'));
@@ -21,6 +22,7 @@ export default function App() {
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<ResumenPage />} />
+              <Route path="cronograma" element={<CronogramaPage />} />
               <Route path="entregables" element={<EntregablesPage />} />
               <Route path="perforaciones" element={<PerforacionesPage />} />
               <Route path="costos" element={<CostosPage />} />

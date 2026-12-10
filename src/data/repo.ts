@@ -22,6 +22,9 @@ export const CONFIG_POR_DEFECTO: ConfigProyecto = {
   fecha_fin_pfs: '2027-06-30',
 };
 
+/** Inicio del mensaje de error cuando la tabla aún no existe en Supabase. */
+export const TABLA_FALTANTE = 'Falta crear esta tabla en Supabase';
+
 /** Evento global para que las vistas recarguen cuando cambian los datos. */
 const EVENTO = 'chapi-datos-cambiados';
 export function notificarCambio(tabla: NombreTabla | 'config' | '*') {

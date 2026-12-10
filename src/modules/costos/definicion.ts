@@ -8,6 +8,7 @@ export const defCostos: ModuloDef<'costos'> = {
   titulo: 'Costos y presupuesto',
   descripcion: 'Presupuesto, comprometido y ejecutado por partida (USD). Saldo = presupuesto − ejecutado; disponible = presupuesto − comprometido.',
   singular: 'partida',
+  nuevo: 'Nueva partida',
   archivo: 'costos_pfs_chapi',
   campos: [
     { key: 'partida', etiqueta: 'Partida', tipo: 'texto', requerido: true, principal: true, ancho: true },

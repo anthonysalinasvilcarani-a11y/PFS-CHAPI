@@ -24,12 +24,14 @@ interface Props<K extends NombreTabla> {
   def: ModuloDef<K>;
   /** Indicadores del módulo, calculados sobre las filas filtradas. */
   resumen?: (filas: Tablas[K][]) => ReactNode;
+  /** No mostrar la banda de título (cuando la página ya tiene la suya). */
+  sinEncabezado?: boolean;
 }
 
 const FONDO_RESALTADO = { rojo: 'bg-red-50/60', ambar: 'bg-amber-50/60' } as const;
 const BORDE_RESALTADO = { rojo: 'border-l-red-600', ambar: 'border-l-amber-500' } as const;
 
-export function ModuloPage<K extends NombreTabla>({ def, resumen }: Props<K>) {
+export function ModuloPage<K extends NombreTabla>({ def, resumen, sinEncabezado }: Props<K>) {
   const { filas, cargando, error, crear, actualizar, eliminar, importar } = useTabla(def.tabla);
   const { esEditor } = useAuth();
   const [busqueda, setBusqueda] = useState('');
@@ -90,17 +92,17 @@ export function ModuloPage<K extends NombreTabla>({ def, resumen }: Props<K>) {
 
   return (
     <div className="space-y-4">
-      <Encabezado
+      {!sinEncabezado && <Encabezado
         sobretitulo="PFS Chapi 30 KTPA"
         titulo={def.titulo}
         descripcion={def.descripcion}
         acciones={<>
-          {esEditor && <button className="btn-claro" onClick={() => setEditando('nueva')}>＋ Nuevo {def.singular}</button>}
+          {esEditor && <button className="btn-claro" onClick={() => setEditando('nueva')}>＋ {def.nuevo ?? `Nuevo ${def.singular}`}</button>}
           {esEditor && <button className="btn-borde-claro" onClick={() => setImportando(true)}>Importar</button>}
           <button className="btn-borde-claro" onClick={() => accion(() => exportar(def, visibles, 'xlsx'))} disabled={!visibles.length}>Excel ↓</button>
           <button className="btn-borde-claro" onClick={() => accion(() => exportar(def, visibles, 'csv'))} disabled={!visibles.length}>CSV ↓</button>
         </>}
-      />
+      />}
 
       {resumen && !cargando && resumen(visibles)}
 

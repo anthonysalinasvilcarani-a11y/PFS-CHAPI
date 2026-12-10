@@ -63,3 +63,17 @@ src/modules/<módulo>/          definición de campos + página de cada módulo
 supabase/schema.sql            tablas, restricciones y seguridad RLS
 ```
 Para agregar o cambiar una columna: editar `types/models.ts`, la `definicion.ts` del módulo y `supabase/schema.sql`.
+
+## Módulo Cronograma (Macro PFS Schedule)
+
+Gantt por área y responsable con barras, hitos (★), % de avance, línea de **hoy** y flechas de dependencia.
+Incluye el cuadro **Estado por área** y la lista de **Próximos hitos** (también en el Resumen).
+
+**Instalación en Supabase (una sola vez):** SQL Editor → New query → pegar todo `supabase/migracion_cronograma.sql` → **Run**.
+Crea las tablas `cronograma` y `estado_areas` con los mismos permisos que el resto (todos leen, solo el editor escribe)
+y carga las 46 actividades/hitos y 8 notas de la lámina. Se puede ejecutar de nuevo sin duplicar datos.
+
+**Columnas para Excel/CSV:** Código, Actividad, Área, Responsable, Barra o hito, Tipo, Inicio, Fin / fecha del hito,
+% Avance, Orden en el área y **Depende de** (códigos de las predecesoras separados por coma, p. ej. `GEO-03, CSX-02`).
+
+Si cambias `src/data/cronogramaInicial.ts`, regenera el SQL con `node scripts/generar-sql-cronograma.mjs`.
