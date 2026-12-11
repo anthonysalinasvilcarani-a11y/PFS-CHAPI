@@ -81,9 +81,13 @@ Si cambias `src/data/cronogramaInicial.ts`, regenera el SQL con `node scripts/ge
 ## Perforaciones (en vivo)
 
 La pestaña **Perforaciones** y su parte del **Resumen** ya no se digitan: leen en vivo el
-*MPC Surface Drilling Report* (https://dashboard-gerencial-ten.vercel.app/). Muestran, por zona y por tipo
-(**Recursos**, **Geometalúrgicos** e **Hidrogeológicos / piezómetros**): perforaciones completadas / total,
-% de avance en metros y máquinas perforando. Se actualiza al abrir la página y cada 10 minutos.
+*MPC Surface Drilling Report* (https://dashboard-gerencial-ten.vercel.app/). Se actualiza al abrir la página y cada 10 minutos.
+
+- Solo se consideran **Geometalúrgicos** e **Hidrogeológicos (piezómetros)**. Los sondajes de **recursos** los controla
+  Geología y se descartan (también de las máquinas).
+- El control es **por zona y tipo**: no se muestra un % global único.
+- **% de avance = perforaciones completadas ÷ programadas.** Las que están en ejecución aún no suman; los metros se
+  muestran solo como referencia.
 
 - Ese dashboard no permite lectura directa desde otro sitio, así que la app la pide a `/api/perforacion`,
   que `vercel.json` redirige a `…/api/dashboard?periodo=30d` (en desarrollo lo hace `vite.config.ts`).

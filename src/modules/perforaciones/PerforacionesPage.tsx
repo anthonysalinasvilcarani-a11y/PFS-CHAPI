@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { usePerforacionEnVivo } from '../../hooks/usePerforacionEnVivo';
-import { Aviso, Encabezado, KpiCard } from '../../components/ui';
+import { Aviso, Encabezado } from '../../components/ui';
 import { IcoAlerta } from '../../components/iconos';
 import { exportarTabla } from '../../lib/excel';
 import { fmtFecha, fmtNum, fmtPct } from '../../lib/formato';
 import {
-  DETALLE_TIPO, TIPOS_PERFORACION, URL_DASHBOARD_PERFORACION, tablaPerforacion, type ResumenPerforacion,
+  COLOR_TIPO_PERFORACION, DETALLE_TIPO, TIPOS_PERFORACION, URL_DASHBOARD_PERFORACION, tablaPerforacion, type ResumenPerforacion,
 } from '../../lib/perforacionEnVivo';
 import { GraficoAvanceZonaTipo, LeyendaTipos, MarcaTipo, MatrizZonaTipo } from './componentes';
 
@@ -87,7 +87,7 @@ export default function PerforacionesPage() {
         sobretitulo="PFS Chapi 30 KTPA · Campaña de perforación"
         titulo="Perforaciones"
         descripcion={<>
-          Avance general por zona y tipo: recursos, geometalúrgicos e hidrogeológicos (piezómetros).
+          Avance por zona y tipo: geometalúrgicos e hidrogeológicos (piezómetros).
           {d && <> Último reporte {fmtFecha(d.corte)}{hora(d.generado) && ` · actualizado ${hora(d.generado)}`}.</>}
         </>}
         acciones={<>
@@ -99,7 +99,8 @@ export default function PerforacionesPage() {
       />
 
       <Aviso tipo="info">
-        Datos en vivo del <strong>MPC Surface Drilling Report</strong> (solo lectura). El detalle de cada sondaje se gestiona en ese dashboard.
+        Datos en vivo del <strong>MPC Surface Drilling Report</strong> (solo lectura). Solo se consideran las perforaciones
+        geometalúrgicas e hidrogeológicas; los sondajes de recursos los controla Geología. % de avance = perforaciones completadas ÷ programadas.
       </Aviso>
       {desdeRespaldo && <Aviso tipo="error">El dashboard de perforación no responde ahora; se muestran los últimos datos guardados en este navegador ({fmtFecha(d?.corte)}).</Aviso>}
       {error && !d && <Aviso tipo="error">{error} Puedes revisarlo directamente en <a className="font-medium underline" href={URL_DASHBOARD_PERFORACION} target="_blank" rel="noreferrer">el dashboard</a>.</Aviso>}
@@ -108,15 +109,6 @@ export default function PerforacionesPage() {
 
       {d && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <KpiCard titulo="Avance de la campaña" valor={fmtPct(d.totales.pctMetros)} pct={d.totales.pctMetros}
-              detalle={`${fmtNum(d.totales.metrosEjec)} de ${fmtNum(d.totales.metrosPlan)} m programados`} />
-            <KpiCard titulo="Perforaciones" valor={`${d.totales.completadas} / ${d.totales.total}`} pct={d.totales.pctNumero}
-              detalle={`${fmtPct(d.totales.pctNumero)} completadas · ${d.totales.enEjecucion} en ejecución · ${d.totales.pendientes} pendientes`} />
-            <div className="col-span-2 lg:col-span-1"><KpiCard titulo="Máquinas perforando" valor={`${d.maquinas.perforando} / ${d.maquinas.total}`}
-              detalle={`${fmtNum(d.dia.metros, 1)} m el ${fmtFecha(d.corte)} (meta ${fmtNum(d.dia.meta)} m)`} /></div>
-          </div>
-
           <div className="grid gap-3 md:grid-cols-3">
             {TIPOS_PERFORACION.map((t) => {
               const a = d.porTipo[t];
@@ -126,19 +118,25 @@ export default function PerforacionesPage() {
                   <div className="text-xs text-gris">{DETALLE_TIPO[t]}</div>
                   <div className="mt-3 flex items-end justify-between gap-2">
                     <span className="text-3xl font-semibold tabular-nums text-navy-800">{a.completadas}<span className="text-lg text-gris"> / {a.total}</span></span>
-                    <span className="text-lg font-semibold tabular-nums text-cobre-600">{fmtPct(a.pctMetros)}</span>
+                    <span className="text-lg font-semibold tabular-nums text-cobre-600">{fmtPct(a.pct)}</span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-navy-100">
-                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.pctMetros)}%`, background: '#B46B52' }} />
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.pct)}%`, background: COLOR_TIPO_PERFORACION[t] }} />
                   </div>
                   <div className="mt-2 flex justify-between text-xs text-gris">
                     <span>{a.enEjecucion} en ejecución · {a.pendientes} pendientes</span>
                     <span>{a.maquinasPerforando} máq.</span>
                   </div>
-                  <div className="mt-1 text-xs text-gris">{fmtNum(a.metrosEjec)} de {fmtNum(a.metrosPlan)} m</div>
+                  <div className="mt-1 text-xs text-gris">{fmtNum(a.metrosEjec)} de {fmtNum(a.metrosPlan)} m (referencia)</div>
                 </section>
               );
             })}
+            <section className="tarjeta p-4" aria-label="Máquinas perforando">
+              <h2 className="font-semibold text-navy-800">Máquinas perforando</h2>
+              <div className="text-xs text-gris">Geomet e hidrogeológicas</div>
+              <div className="mt-3 text-3xl font-semibold tabular-nums text-navy-800">{d.maquinas.perforando}<span className="text-lg text-gris"> / {d.maquinas.total}</span></div>
+              <div className="mt-2 text-xs text-gris">{fmtNum(d.dia.metros, 1)} m el {fmtFecha(d.corte)} (meta {fmtNum(d.dia.meta)} m)</div>
+            </section>
           </div>
 
           {d.alertas.length > 0 && (
@@ -161,7 +159,7 @@ export default function PerforacionesPage() {
           <section className="tarjeta min-w-0 p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <div className="sobretitulo">% de avance en metros</div>
+                <div className="sobretitulo">% de avance · completadas / programadas</div>
                 <h2 className="text-base font-semibold text-navy-800">Zona por tipo</h2>
               </div>
               <LeyendaTipos />

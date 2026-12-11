@@ -14,7 +14,7 @@ import { TABLA_FALTANTE } from '../../data/repo';
 import { GraficoCurvaS, GraficoEspecialidad, COLOR_PLAN, COLOR_REAL } from './graficos';
 import { usePerforacionEnVivo } from '../../hooks/usePerforacionEnVivo';
 import { TIPOS_PERFORACION } from '../../lib/perforacionEnVivo';
-import { GraficoAvanceZonaTipo, LeyendaTipos, MarcaTipo } from '../perforaciones/componentes';
+import { GraficoAvanceZonaTipo, LeyendaTipos, ListaZonaTipo, MarcaTipo } from '../perforaciones/componentes';
 
 function Panel({ titulo, sobretitulo, children, enlace, className = '' }: {
   titulo: string; sobretitulo?: string; children: ReactNode; enlace?: string; className?: string;
@@ -35,7 +35,7 @@ function Panel({ titulo, sobretitulo, children, enlace, className = '' }: {
 
 function DatoBanda({ titulo, valor, detalle, pct, alerta, a }: { titulo: string; valor: ReactNode; detalle: ReactNode; pct?: number; alerta?: boolean; a: string }) {
   return (
-    <Link to={a} className="group rounded-lg border border-white/10 bg-white/[0.06] p-4 transition-colors hover:bg-white/[0.12]">
+    <Link to={a} className="group block h-full rounded-lg border border-white/10 bg-white/[0.06] p-4 transition-colors hover:bg-white/[0.12]">
       <div className="sobretitulo !text-claro/70">{titulo}</div>
       <div className={`mt-1 text-2xl font-semibold tabular-nums ${alerta ? 'text-[#ffb4a1]' : 'text-white'}`}>{valor}</div>
       {pct != null && <div className="mt-2"><Barra pct={pct} color="bg-cobre-400" /></div>}
@@ -97,10 +97,6 @@ export default function ResumenPage() {
     ...(d.croAtrasadas.length ? [{ texto: <><strong>{d.croAtrasadas.length}</strong> actividad(es) del cronograma atrasada(s)</>, detalle: d.croAtrasadas.slice(0, 2).map((a) => `${a.area}: ${a.actividad}`).join(' · '), a: '/cronograma', grave: true }] : []),
     ...(d.regVencidos.length ? [{ texto: <><strong>{d.regVencidos.length}</strong> riesgo(s)/RFI(s)/acuerdo(s) vencido(s)</>, detalle: 'Fecha límite pasada y no cerrados', a: '/riesgos', grave: true }] : []),
     ...(d.sobrecosto.length ? [{ texto: <><strong>{d.sobrecosto.length}</strong> partida(s) sobre presupuesto</>, detalle: d.sobrecosto.slice(0, 2).map((c) => c.partida).join(' · '), a: '/costos', grave: true }] : []),
-    ...(p && p.maquinas.perforando < p.maquinas.total ? [{
-      texto: <><strong>{p.maquinas.total - p.maquinas.perforando}</strong> máquina(s) de perforación sin perforar</>,
-      detalle: p.maquinas.lista.filter((m) => !m.perforando).map((m) => `${m.maquina}: ${m.motivo || m.estado}`).join(' · '), a: '/perforaciones', grave: false,
-    }] : []),
     ...(p?.alertas ?? []).map((a) => ({ texto: <>Perforación · {a.titulo}</>, detalle: a.detalle, a: '/perforaciones', grave: false })),
   ];
 
@@ -126,17 +122,20 @@ export default function ResumenPage() {
               <div><div className="mb-1 flex justify-between text-gris"><span>Tiempo transcurrido</span><span className="tabular-nums">{fmtPct(d.tiempo)}</span></div><Barra pct={d.tiempo} alto="h-2" color="bg-gray-400" /></div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <DatoBanda a="/perforaciones" titulo="Perforación" valor={p ? fmtPct(p.totales.pctMetros) : '—'} pct={p?.totales.pctMetros}
-              detalle={p
-                ? `${fmtNum(p.totales.metrosEjec)} de ${fmtNum(p.totales.metrosPlan)} m · ${p.totales.completadas} de ${p.totales.total} perforaciones · ${p.maquinas.perforando}/${p.maquinas.total} máquinas`
-                : perf.cargando ? 'Leyendo el dashboard de perforación…' : 'Dashboard de perforación no disponible'} />
-            <DatoBanda a="/costos" titulo="Costo ejecutado" valor={fmtUSDCompacto(d.costos.ejecutado)} pct={d.costos.pctEjecutado}
-              detalle={`de ${fmtUSDCompacto(d.costos.presupuesto)} · comprometido ${fmtPct(d.costos.pctComprometido)}`} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="col-span-2 sm:col-span-1"><DatoBanda a="/costos" titulo="Costo ejecutado" valor={fmtUSDCompacto(d.costos.ejecutado)} pct={d.costos.pctEjecutado}
+              detalle={`de ${fmtUSDCompacto(d.costos.presupuesto)} · comprometido ${fmtPct(d.costos.pctComprometido)}`} /></div>
             <DatoBanda a="/riesgos" titulo="Riesgos abiertos" valor={d.reg.riesgosAbiertos} alerta={d.reg.riesgosPorNivel.Alto > 0}
               detalle={`${d.reg.riesgosPorNivel.Alto} altos · ${d.reg.riesgosPorNivel.Medio} medios · ${d.reg.riesgosPorNivel.Bajo} bajos`} />
             <DatoBanda a="/riesgos" titulo="RFIs abiertos" valor={d.reg.rfisAbiertos} alerta={d.reg.vencidos > 0}
               detalle={`${d.reg.acuerdosAbiertos} acuerdos pendientes · ${d.reg.vencidos} vencidos`} />
+            <Link to="/perforaciones" className="col-span-2 rounded-lg border border-white/10 bg-white/[0.06] p-4 text-claro transition-colors hover:bg-white/[0.12] sm:col-span-3">
+              <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <span className="sobretitulo !text-claro/70">Perforación · avance por zona y tipo</span>
+                {p && <span className="text-xs text-claro/80">Máquinas perforando <strong className="text-white">{p.maquinas.perforando}/{p.maquinas.total}</strong></span>}
+              </div>
+              {p ? <ListaZonaTipo d={p} /> : <div className="text-xs text-claro/80">{perf.cargando ? 'Leyendo el dashboard de perforación…' : 'Dashboard de perforación no disponible'}</div>}
+            </Link>
           </div>
         </div>
       </Encabezado>
@@ -228,25 +227,23 @@ export default function ResumenPage() {
                 <thead><tr className="border-b border-linea font-mono text-[11px] uppercase tracking-wider text-gris">
                   <th className="py-2 text-left font-normal">Zona</th>
                   {TIPOS_PERFORACION.map((t) => (
-                    <th key={t} className="py-2 text-right font-normal"><span className="inline-flex items-center gap-1"><MarcaTipo tipo={t} /><span className="hidden sm:inline">{t.slice(0, 5)}.</span></span></th>
+                    <th key={t} className="py-2 text-right font-normal"><span className="inline-flex items-center gap-1"><MarcaTipo tipo={t} /><span>{t === 'Hidrogeológicos' ? 'Hidro' : 'Geomet'}</span></span></th>
                   ))}
-                  <th className="py-2 text-right font-normal">Total</th>
                 </tr></thead>
                 <tbody>
-                  {[...p.zonas, { ...p.totales, zona: 'Total', porTipo: p.porTipo }].map((z) => (
-                    <tr key={z.zona} className={`border-b border-linea/60 last:border-0 ${z.zona === 'Total' ? 'font-semibold' : ''}`}>
+                  {p.zonas.map((z) => (
+                    <tr key={z.zona} className="border-b border-linea/60 last:border-0">
                       <td className="py-2 text-navy-800">{z.zona}</td>
                       {TIPOS_PERFORACION.map((t) => (
                         <td key={t} className="py-2 text-right tabular-nums">
-                          {z.porTipo[t] ? <>{z.porTipo[t]!.completadas}/{z.porTipo[t]!.total}<span className="block text-xs font-normal text-gris">{fmtPct(z.porTipo[t]!.pctMetros)}</span></> : <span className="text-gray-300">—</span>}
+                          {z.porTipo[t] ? <>{z.porTipo[t]!.completadas}/{z.porTipo[t]!.total}<span className="block text-xs font-normal text-gris">{fmtPct(z.porTipo[t]!.pct)}{z.porTipo[t]!.enEjecucion ? ` · ${z.porTipo[t]!.enEjecucion} en ejec.` : ''}</span></> : <span className="text-gray-300">—</span>}
                         </td>
                       ))}
-                      <td className="py-2 text-right font-medium tabular-nums">{z.completadas}/{z.total}<span className="block text-xs font-normal text-gris">{fmtPct(z.pctMetros)}</span></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-xs text-gris">Perforaciones completadas / total y % de avance en metros. Fuente: MPC Surface Drilling Report{p.corte ? `, reporte del ${fmtFecha(p.corte)}` : ''}{perf.desdeRespaldo ? ' (últimos datos guardados)' : ''}.</p>
+              <p className="mt-2 text-xs text-gris">Perforaciones completadas / programadas y % de avance (solo geometalúrgicas e hidrogeológicas). Fuente: MPC Surface Drilling Report{p.corte ? `, reporte del ${fmtFecha(p.corte)}` : ''}{perf.desdeRespaldo ? ' (últimos datos guardados)' : ''}.</p>
             </>
           ) : <p className="text-sm text-gris">{perf.cargando ? 'Leyendo el dashboard de perforación…' : perf.error}</p>}
         </Panel>

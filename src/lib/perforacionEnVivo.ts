@@ -8,24 +8,25 @@ import { pct } from './calculos';
 export const URL_DASHBOARD_PERFORACION = 'https://dashboard-gerencial-ten.vercel.app/';
 export const RUTA_API_PERFORACION = '/api/perforacion';
 
-export const TIPOS_PERFORACION = ['Recursos', 'Geometalúrgicos', 'Hidrogeológicos'] as const;
+/**
+ * La PFS solo controla perforación geometalúrgica e hidrogeológica (piezómetros).
+ * Los sondajes de recursos los controla Geología y se descartan.
+ */
+export const TIPOS_PERFORACION = ['Geometalúrgicos', 'Hidrogeológicos'] as const;
 export type TipoPerforacion = (typeof TIPOS_PERFORACION)[number];
 export const DETALLE_TIPO: Record<TipoPerforacion, string> = {
-  Recursos: 'Estimación de recursos',
   Geometalúrgicos: 'Muestras para pruebas metalúrgicas',
   Hidrogeológicos: 'Piezómetros',
 };
 /** Colores validados (contraste/daltonismo) para los tres tipos. */
 export const COLOR_TIPO_PERFORACION: Record<TipoPerforacion, string> = {
-  Recursos: '#3A6EA5',
   Geometalúrgicos: '#B46B52',
   Hidrogeológicos: '#00B894',
 };
 
-/** 'Recurso' / 'Resource' / 'Geometalúrgico' / 'Hidrogeológico'… → tipo de la app. */
+/** 'Geometalúrgico' / 'Hidrogeológico' / 'Piezómetro'… → tipo de la app. Recursos y otros → null (no se consideran). */
 export function tipoDe(dhType: string | null | undefined): TipoPerforacion | null {
   const n = normalizar(dhType ?? '');
-  if (n.startsWith('recur') || n.startsWith('resour')) return 'Recursos';
   if (n.startsWith('geomet')) return 'Geometalúrgicos';
   if (n.startsWith('hidro') || n.startsWith('hydro') || n.includes('piezo')) return 'Hidrogeológicos';
   return null;
@@ -71,12 +72,11 @@ export interface Avance {
   completadas: number;
   enEjecucion: number;
   pendientes: number;
-  /** % por número = completadas / total. */
-  pctNumero: number;
+  /** % de avance = perforaciones completadas / programadas (las en ejecución no suman). */
+  pct: number;
+  /** Metros, solo como dato de referencia. */
   metrosPlan: number;
   metrosEjec: number;
-  /** % por metros = ejecutados / programados. */
-  pctMetros: number;
 }
 export interface ZonaPerforacion extends Avance {
   zona: string;
@@ -100,15 +100,18 @@ export interface ResumenPerforacion {
   corte: string | null;
   /** Fecha y hora en que la fuente generó los datos (ISO). */
   generado: string | null;
+  /** Suma de Geomet + Hidro (no se muestra como % único: el control es por zona y tipo). */
   totales: Avance;
+  /** Solo zonas con perforación geometalúrgica o hidrogeológica. */
   zonas: ZonaPerforacion[];
   porTipo: Record<TipoPerforacion, Avance & { maquinasPerforando: number }>;
+  /** Solo máquinas en perforación geometalúrgica o hidrogeológica. */
   maquinas: { perforando: number; total: number; lista: Maquina[] };
   dia: { metros: number; meta: number };
   alertas: { titulo: string; detalle: string }[];
 }
 
-const vacio = (): Avance => ({ total: 0, completadas: 0, enEjecucion: 0, pendientes: 0, pctNumero: 0, metrosPlan: 0, metrosEjec: 0, pctMetros: 0 });
+const vacio = (): Avance => ({ total: 0, completadas: 0, enEjecucion: 0, pendientes: 0, pct: 0, metrosPlan: 0, metrosEjec: 0 });
 
 function deBloque(b: z.infer<typeof bloque>): Avance {
   const s = b.sondajes ?? {};
@@ -117,16 +120,15 @@ function deBloque(b: z.infer<typeof bloque>): Avance {
     completadas: s.completado ?? 0,
     enEjecucion: s.ejecucion ?? 0,
     pendientes: (s.pendiente ?? 0) + (s.detenido ?? 0),
-    pctNumero: 0,
+    pct: 0,
     metrosPlan: b.programadoPlan || b.programado || 0,
     // Igual que el dashboard: los gemelos (re-perforaciones) suman a lo ejecutado.
     metrosEjec: (b.ejecutado ?? 0) + (b.gemelos ?? 0),
-    pctMetros: 0,
   };
   return conPct(a);
 }
 function conPct(a: Avance): Avance {
-  return { ...a, pctNumero: pct(a.completadas, a.total), pctMetros: pct(a.metrosEjec, a.metrosPlan) };
+  return { ...a, pct: pct(a.completadas, a.total) };
 }
 function sumar(xs: Avance[]): Avance {
   const t = vacio();
@@ -158,7 +160,7 @@ export function resumirPerforacion(json: unknown): ResumenPerforacion {
     metrosDia: m.total ?? 0,
     metaDia: m.meta ?? 0,
     motivo: m.motivo ?? '',
-  }));
+  })).filter((m) => m.tipo !== null);
 
   const zonas: ZonaPerforacion[] = d.tablero.proyectos.lista
     .map((p) => {
@@ -167,8 +169,9 @@ export function resumirPerforacion(json: unknown): ResumenPerforacion {
         const tipo = tipoDe(t.dhType);
         if (tipo) porTipo[tipo] = porTipo[tipo] ? sumar([porTipo[tipo]!, deBloque(t)]) : deBloque(t);
       }
-      return { zona: p.proyecto, ...deBloque(p), porTipo, maquinasPerforando: lista.filter((m) => m.perforando && m.zona === p.proyecto).length };
+      return { zona: p.proyecto, ...sumar(Object.values(porTipo)), porTipo, maquinasPerforando: lista.filter((m) => m.perforando && m.zona === p.proyecto).length };
     })
+    .filter((z) => z.total > 0)
     .sort((a, b) => ordenZona(a.zona) - ordenZona(b.zona) || a.zona.localeCompare(b.zona));
 
   const porTipo = Object.fromEntries(TIPOS_PERFORACION.map((t) => [t, {
@@ -176,16 +179,27 @@ export function resumirPerforacion(json: unknown): ResumenPerforacion {
     maquinasPerforando: lista.filter((m) => m.perforando && m.tipo === t).length,
   }])) as ResumenPerforacion['porTipo'];
 
-  const k = d.tablero.kpis ?? {};
+  // Alertas propias: las de la fuente son por zona completa e incluyen Recursos.
+  const alertas: ResumenPerforacion['alertas'] = [];
+  for (const m of lista) if (!m.perforando) {
+    alertas.push({ titulo: `${m.maquina} (${m.tipo}, ${m.zona}) sin perforar`, detalle: [m.estado, m.motivo].filter(Boolean).join(' · ') });
+  }
+  for (const z of zonas) for (const t of TIPOS_PERFORACION) {
+    const a = z.porTipo[t];
+    if (a && a.completadas === 0 && a.enEjecucion === 0 && a.pendientes > 0) {
+      alertas.push({ titulo: `${z.zona} · ${t}: sin avance`, detalle: `0 de ${a.total} perforaciones completadas y ninguna en ejecución` });
+    }
+  }
+
   return {
     corte: d.tablero.dia ?? d.meta?.refDate ?? null,
     generado: d.meta?.generatedAt ?? null,
     totales: sumar(zonas),
     zonas,
     porTipo,
-    maquinas: { perforando: k.activas ?? lista.filter((m) => m.perforando).length, total: k.flota ?? lista.length, lista },
-    dia: { metros: k.metrosDia ?? 0, meta: k.metaDia ?? 0 },
-    alertas: d.alertas.map((a) => ({ titulo: a.titulo, detalle: a.detalle ?? '' })),
+    maquinas: { perforando: lista.filter((m) => m.perforando).length, total: lista.length, lista },
+    dia: { metros: lista.reduce((s, m) => s + m.metrosDia, 0), meta: lista.reduce((s, m) => s + m.metaDia, 0) },
+    alertas,
   };
 }
 
@@ -212,19 +226,16 @@ export async function leerPerforacion(): Promise<LecturaPerforacion> {
   }
 }
 
-/** Filas para exportar a Excel/CSV: una por zona × tipo, más totales. */
+/** Filas para exportar a Excel/CSV: una por zona × tipo (el control es por zona y tipo). */
 export function tablaPerforacion(d: ResumenPerforacion) {
-  const encabezados = ['Zona', 'Tipo', 'Perforaciones total', 'Completadas', 'En ejecución', 'Pendientes', '% avance (n.º)', 'Metros programados', 'Metros ejecutados', '% avance (m)', 'Máquinas perforando'];
-  const fila = (zona: string, tipo: string, a: Avance, maq: number | null) => [
-    zona, tipo, a.total, a.completadas, a.enEjecucion, a.pendientes, Math.round(a.pctNumero * 10) / 10,
-    Math.round(a.metrosPlan * 10) / 10, Math.round(a.metrosEjec * 10) / 10, Math.round(a.pctMetros * 10) / 10, maq,
-  ];
+  const encabezados = ['Zona', 'Tipo', 'Perforaciones programadas', 'Completadas', 'En ejecución', 'Pendientes', '% avance (completadas / programadas)', 'Metros programados', 'Metros ejecutados', 'Máquinas perforando'];
   const datos: (string | number | null)[][] = [];
-  for (const z of d.zonas) {
-    for (const t of TIPOS_PERFORACION) if (z.porTipo[t]) datos.push(fila(z.zona, t, z.porTipo[t]!, null));
-    datos.push(fila(z.zona, 'Total zona', z, z.maquinasPerforando));
+  for (const z of d.zonas) for (const t of TIPOS_PERFORACION) {
+    const a = z.porTipo[t];
+    if (!a) continue;
+    const maq = d.maquinas.lista.filter((m) => m.perforando && m.zona === z.zona && m.tipo === t).length;
+    datos.push([z.zona, t, a.total, a.completadas, a.enEjecucion, a.pendientes, Math.round(a.pct * 10) / 10,
+      Math.round(a.metrosPlan * 10) / 10, Math.round(a.metrosEjec * 10) / 10, maq]);
   }
-  for (const t of TIPOS_PERFORACION) datos.push(fila('Todas', t, d.porTipo[t], d.porTipo[t].maquinasPerforando));
-  datos.push(fila('Todas', 'Total', d.totales, d.maquinas.perforando));
   return { encabezados, datos };
 }
