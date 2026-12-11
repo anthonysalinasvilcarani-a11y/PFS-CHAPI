@@ -72,9 +72,13 @@ export interface Avance {
   completadas: number;
   enEjecucion: number;
   pendientes: number;
-  /** % de avance = perforaciones completadas / programadas (las en ejecución no suman). */
+  /** % de avance de perforación = metros ejecutados / programados (máx. 100). */
   pct: number;
-  /** Metros, solo como dato de referencia. */
+  /** % de instalación = completadas / programadas (máx. 100). Se usa para piezómetros. */
+  pctInstalacion: number;
+  /** pct llegó a 100. */
+  completado: boolean;
+  /** Metros: solo para calcular el %, no se muestran (el detalle está en el dashboard de perforación). */
   metrosPlan: number;
   metrosEjec: number;
 }
@@ -111,7 +115,8 @@ export interface ResumenPerforacion {
   alertas: { titulo: string; detalle: string }[];
 }
 
-const vacio = (): Avance => ({ total: 0, completadas: 0, enEjecucion: 0, pendientes: 0, pct: 0, metrosPlan: 0, metrosEjec: 0 });
+const vacio = (): Avance => ({ total: 0, completadas: 0, enEjecucion: 0, pendientes: 0, pct: 0, pctInstalacion: 0, completado: false, metrosPlan: 0, metrosEjec: 0 });
+const tope = (x: number) => Math.min(100, Math.max(0, x));
 
 function deBloque(b: z.infer<typeof bloque>): Avance {
   const s = b.sondajes ?? {};
@@ -121,14 +126,20 @@ function deBloque(b: z.infer<typeof bloque>): Avance {
     enEjecucion: s.ejecucion ?? 0,
     pendientes: (s.pendiente ?? 0) + (s.detenido ?? 0),
     pct: 0,
-    metrosPlan: b.programadoPlan || b.programado || 0,
-    // Igual que el dashboard: los gemelos (re-perforaciones) suman a lo ejecutado.
-    metrosEjec: (b.ejecutado ?? 0) + (b.gemelos ?? 0),
+    pctInstalacion: 0,
+    completado: false,
+    metrosPlan: 0,
+    metrosEjec: 0,
   };
+  // Igual que el % por tipo del dashboard: ejecutado (sin gemelos) / programado.
+  // Lo perforado de más no cuenta, así ningún bloque pasa de 100 % ni infla la suma de su zona.
+  a.metrosPlan = b.programado || b.programadoPlan || 0;
+  a.metrosEjec = Math.min(b.ejecutado ?? 0, a.metrosPlan || Infinity);
   return conPct(a);
 }
 function conPct(a: Avance): Avance {
-  return { ...a, pct: pct(a.completadas, a.total) };
+  const p = tope(pct(a.metrosEjec, a.metrosPlan));
+  return { ...a, pct: p, pctInstalacion: tope(pct(a.completadas, a.total)), completado: p >= 100 };
 }
 function sumar(xs: Avance[]): Avance {
   const t = vacio();
@@ -186,8 +197,8 @@ export function resumirPerforacion(json: unknown): ResumenPerforacion {
   }
   for (const z of zonas) for (const t of TIPOS_PERFORACION) {
     const a = z.porTipo[t];
-    if (a && a.completadas === 0 && a.enEjecucion === 0 && a.pendientes > 0) {
-      alertas.push({ titulo: `${z.zona} · ${t}: sin avance`, detalle: `0 de ${a.total} perforaciones completadas y ninguna en ejecución` });
+    if (a && a.metrosEjec === 0 && a.enEjecucion === 0 && a.total > 0) {
+      alertas.push({ titulo: `${z.zona} · ${t}: sin avance`, detalle: `0 % perforado · 0 de ${a.total} terminados y ninguno en ejecución` });
     }
   }
 
@@ -228,14 +239,14 @@ export async function leerPerforacion(): Promise<LecturaPerforacion> {
 
 /** Filas para exportar a Excel/CSV: una por zona × tipo (el control es por zona y tipo). */
 export function tablaPerforacion(d: ResumenPerforacion) {
-  const encabezados = ['Zona', 'Tipo', 'Perforaciones programadas', 'Completadas', 'En ejecución', 'Pendientes', '% avance (completadas / programadas)', 'Metros programados', 'Metros ejecutados', 'Máquinas perforando'];
+  const encabezados = ['Zona', 'Tipo', '% avance perforación', '% instalación (piezómetros)', 'Programados', 'Terminados', 'En ejecución', 'Pendientes', 'Máquinas perforando'];
   const datos: (string | number | null)[][] = [];
   for (const z of d.zonas) for (const t of TIPOS_PERFORACION) {
     const a = z.porTipo[t];
     if (!a) continue;
     const maq = d.maquinas.lista.filter((m) => m.perforando && m.zona === z.zona && m.tipo === t).length;
-    datos.push([z.zona, t, a.total, a.completadas, a.enEjecucion, a.pendientes, Math.round(a.pct * 10) / 10,
-      Math.round(a.metrosPlan * 10) / 10, Math.round(a.metrosEjec * 10) / 10, maq]);
+    datos.push([z.zona, t, Math.round(a.pct * 10) / 10, t === 'Hidrogeológicos' ? Math.round(a.pctInstalacion * 10) / 10 : null,
+      a.total, a.completadas, a.enEjecucion, a.pendientes, maq]);
   }
   return { encabezados, datos };
 }

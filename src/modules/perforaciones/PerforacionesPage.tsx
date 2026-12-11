@@ -3,11 +3,11 @@ import { usePerforacionEnVivo } from '../../hooks/usePerforacionEnVivo';
 import { Aviso, Encabezado } from '../../components/ui';
 import { IcoAlerta } from '../../components/iconos';
 import { exportarTabla } from '../../lib/excel';
-import { fmtFecha, fmtNum, fmtPct } from '../../lib/formato';
+import { fmtFecha, fmtPct } from '../../lib/formato';
 import {
   COLOR_TIPO_PERFORACION, DETALLE_TIPO, TIPOS_PERFORACION, URL_DASHBOARD_PERFORACION, tablaPerforacion, type ResumenPerforacion,
 } from '../../lib/perforacionEnVivo';
-import { GraficoAvanceZonaTipo, LeyendaTipos, MarcaTipo, MatrizZonaTipo } from './componentes';
+import { GraficoAvanceZonaTipo, InsigniaCompletado, LeyendaTipos, MarcaTipo, MatrizZonaTipo } from './componentes';
 
 function hora(iso: string | null) {
   if (!iso) return '';
@@ -27,8 +27,8 @@ function Maquinas({ d }: { d: ResumenPerforacion }) {
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-linea font-mono text-[11px] uppercase tracking-wider text-gris">
-            {['Máquina', 'Contratista', 'Zona', 'Tipo', 'Sondaje actual', 'Estado', 'Metros del día', 'Novedad'].map((h, i) => (
-              <th key={h} scope="col" className={`py-2 pr-3 font-normal ${i === 6 ? 'text-right' : 'text-left'}`}>{h}</th>
+            {['Máquina', 'Contratista', 'Zona', 'Tipo', 'Sondaje actual', 'Estado', 'Novedad'].map((h) => (
+              <th key={h} scope="col" className="py-2 pr-3 text-left font-normal">{h}</th>
             ))}
           </tr></thead>
           <tbody>
@@ -40,7 +40,6 @@ function Maquinas({ d }: { d: ResumenPerforacion }) {
                 <td className="py-2.5 pr-3">{m.tipo ? <span className="flex items-center gap-1.5"><MarcaTipo tipo={m.tipo} />{m.tipo}</span> : '—'}</td>
                 <td className="py-2.5 pr-3 font-mono text-xs">{m.sondaje || '—'}</td>
                 <td className="py-2.5 pr-3">{estado(m.perforando, m.estado)}</td>
-                <td className="py-2.5 pr-3 text-right tabular-nums">{fmtNum(m.metrosDia, 1)}<span className="text-gris"> / {fmtNum(m.metaDia)} m</span></td>
                 <td className="max-w-56 py-2.5 text-xs text-gris">{m.motivo || '—'}</td>
               </tr>
             ))}
@@ -58,7 +57,6 @@ function Maquinas({ d }: { d: ResumenPerforacion }) {
               <span>{m.zona}</span>
               {m.tipo && <span className="flex items-center gap-1"><MarcaTipo tipo={m.tipo} />{m.tipo}</span>}
               <span className="font-mono">{m.sondaje}</span>
-              <span className="tabular-nums">{fmtNum(m.metrosDia, 1)} / {fmtNum(m.metaDia)} m</span>
             </div>
             {m.motivo && <div className="mt-1 text-xs text-gris">{m.motivo}</div>}
           </li>
@@ -100,7 +98,9 @@ export default function PerforacionesPage() {
 
       <Aviso tipo="info">
         Datos en vivo del <strong>MPC Surface Drilling Report</strong> (solo lectura). Solo se consideran las perforaciones
-        geometalúrgicas e hidrogeológicas; los sondajes de recursos los controla Geología. % de avance = perforaciones completadas ÷ programadas.
+        geometalúrgicas e hidrogeológicas; los sondajes de recursos los controla Geología. % de avance = metros perforados ÷ programados
+        (máx. 100 %). Piezómetros: perforación e instalación (instalados = terminados en el dashboard). El detalle de metros y sondajes
+        está en el dashboard de perforación.
       </Aviso>
       {desdeRespaldo && <Aviso tipo="error">El dashboard de perforación no responde ahora; se muestran los últimos datos guardados en este navegador ({fmtFecha(d?.corte)}).</Aviso>}
       {error && !d && <Aviso tipo="error">{error} Puedes revisarlo directamente en <a className="font-medium underline" href={URL_DASHBOARD_PERFORACION} target="_blank" rel="noreferrer">el dashboard</a>.</Aviso>}
@@ -116,18 +116,30 @@ export default function PerforacionesPage() {
                 <section key={t} className="tarjeta p-4" aria-label={t}>
                   <div className="flex items-center gap-2"><MarcaTipo tipo={t} /><h2 className="font-semibold text-navy-800">{t}</h2></div>
                   <div className="text-xs text-gris">{DETALLE_TIPO[t]}</div>
-                  <div className="mt-3 flex items-end justify-between gap-2">
-                    <span className="text-3xl font-semibold tabular-nums text-navy-800">{a.completadas}<span className="text-lg text-gris"> / {a.total}</span></span>
-                    <span className="text-lg font-semibold tabular-nums text-cobre-600">{fmtPct(a.pct)}</span>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-3xl font-semibold tabular-nums text-navy-800">{fmtPct(a.pct)}</span>
+                    <span className="text-xs text-gris">{t === 'Hidrogeológicos' ? 'perforación' : 'avance de perforación'}</span>
+                    {a.completado && <InsigniaCompletado />}
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-navy-100">
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.pct)}%`, background: COLOR_TIPO_PERFORACION[t] }} />
                   </div>
-                  <div className="mt-2 flex justify-between text-xs text-gris">
-                    <span>{a.enEjecucion} en ejecución · {a.pendientes} pendientes</span>
-                    <span>{a.maquinasPerforando} máq.</span>
+                  {t === 'Hidrogeológicos' && (
+                    <>
+                      <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-xl font-semibold tabular-nums text-navy-800">{fmtPct(a.pctInstalacion)}</span>
+                        <span className="text-xs text-gris">instalación · {a.completadas} de {a.total} instalados</span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-navy-100">
+                        <div className="h-full rounded-full bg-navy-800" style={{ width: `${Math.min(100, a.pctInstalacion)}%` }} />
+                      </div>
+                    </>
+                  )}
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-linea pt-2 text-center text-xs text-gris">
+                    <div><div className="text-base font-semibold tabular-nums text-navy-800">{a.completadas}<span className="text-gris">/{a.total}</span></div>terminados</div>
+                    <div><div className="text-base font-semibold tabular-nums text-navy-800">{a.enEjecucion}</div>en ejecución</div>
+                    <div><div className="text-base font-semibold tabular-nums text-navy-800">{a.maquinasPerforando}</div>máq. perforando</div>
                   </div>
-                  <div className="mt-1 text-xs text-gris">{fmtNum(a.metrosEjec)} de {fmtNum(a.metrosPlan)} m (referencia)</div>
                 </section>
               );
             })}
@@ -135,7 +147,7 @@ export default function PerforacionesPage() {
               <h2 className="font-semibold text-navy-800">Máquinas perforando</h2>
               <div className="text-xs text-gris">Geomet e hidrogeológicas</div>
               <div className="mt-3 text-3xl font-semibold tabular-nums text-navy-800">{d.maquinas.perforando}<span className="text-lg text-gris"> / {d.maquinas.total}</span></div>
-              <div className="mt-2 text-xs text-gris">{fmtNum(d.dia.metros, 1)} m el {fmtFecha(d.corte)} (meta {fmtNum(d.dia.meta)} m)</div>
+              <div className="mt-2 text-xs text-gris">Reporte del {fmtFecha(d.corte)}</div>
             </section>
           </div>
 
@@ -159,7 +171,7 @@ export default function PerforacionesPage() {
           <section className="tarjeta min-w-0 p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <div className="sobretitulo">% de avance · completadas / programadas</div>
+                <div className="sobretitulo">% de avance de perforación</div>
                 <h2 className="text-base font-semibold text-navy-800">Zona por tipo</h2>
               </div>
               <LeyendaTipos />

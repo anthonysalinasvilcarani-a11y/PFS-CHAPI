@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { fmtNum, fmtPct } from '../../lib/formato';
+import { fmtPct } from '../../lib/formato';
 import {
   COLOR_TIPO_PERFORACION, DETALLE_TIPO, TIPOS_PERFORACION, type Avance, type ResumenPerforacion, type TipoPerforacion,
 } from '../../lib/perforacionEnVivo';
@@ -21,7 +21,7 @@ export function LeyendaTipos() {
   );
 }
 
-/** % de avance (completadas / programadas) por zona, una barra por tipo. */
+/** % de avance de perforación (metros, máx. 100 %) por zona, una barra por tipo. */
 export function GraficoAvanceZonaTipo({ d }: { d: ResumenPerforacion }) {
   const datos = d.zonas.map((z) => ({
     zona: z.zona,
@@ -46,7 +46,8 @@ export function GraficoAvanceZonaTipo({ d }: { d: ResumenPerforacion }) {
                 {TIPOS_PERFORACION.filter((t) => z.porTipo[t]).map((t) => (
                   <div key={t} className="flex items-center gap-2">
                     <MarcaTipo tipo={t} />{t}: <strong>{fmtPct(z.porTipo[t]!.pct)}</strong>
-                    <span className="text-gris">({z.porTipo[t]!.completadas}/{z.porTipo[t]!.total} completadas{z.porTipo[t]!.enEjecucion ? `, ${z.porTipo[t]!.enEjecucion} en ejecución` : ''})</span>
+                    {t === 'Hidrogeológicos' && <span>· inst. <strong>{fmtPct(z.porTipo[t]!.pctInstalacion)}</strong></span>}
+                    <span className="text-gris">({cantidades(z.porTipo[t]!)})</span>
                   </div>
                 ))}
               </div>
@@ -61,19 +62,39 @@ export function GraficoAvanceZonaTipo({ d }: { d: ResumenPerforacion }) {
   );
 }
 
-/** Celda compacta: completadas/total, % de avance (por número) y en ejecución. */
-export function CeldaAvance({ a, fuerte, tipo }: { a?: Avance; fuerte?: boolean; tipo?: TipoPerforacion }) {
-  if (!a) return <span className="text-gray-300">—</span>;
+/** "2 de 7 terminados · 3 en ejecución" (sin metros: ese detalle está en el dashboard de perforación). */
+export function cantidades(a: Avance) {
+  return `${a.completadas} de ${a.total} terminados${a.enEjecucion ? ` · ${a.enEjecucion} en ejecución` : ''}`;
+}
+
+export function InsigniaCompletado() {
+  return <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 ring-1 ring-inset ring-emerald-200">Completado</span>;
+}
+
+function BarraPct({ etiqueta, valor, color, fuerte }: { etiqueta?: string; valor: number; color: string; fuerte?: boolean }) {
   return (
-    <div className="min-w-28">
+    <div>
       <div className={`flex items-baseline justify-between gap-2 tabular-nums ${fuerte ? 'font-semibold text-navy-800' : 'text-tinta'}`}>
-        <span>{a.completadas}<span className="text-gris">/{a.total}</span></span>
-        <span className={fuerte ? '' : 'font-medium text-navy-800'}>{fmtPct(a.pct)}</span>
+        <span className="text-xs text-gris">{etiqueta}</span>
+        <span className="flex items-center gap-1.5 font-medium text-navy-800">{valor >= 100 && <InsigniaCompletado />}{fmtPct(valor)}</span>
       </div>
       <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-navy-100">
-        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, a.pct))}%`, background: tipo ? COLOR_TIPO_PERFORACION[tipo] : '#B46B52' }} />
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, valor))}%`, background: color }} />
       </div>
-      {a.enEjecucion > 0 && <div className="mt-0.5 text-[11px] text-cobre-600">{a.enEjecucion} en ejecución</div>}
+    </div>
+  );
+}
+
+/** Celda compacta: % de perforación (y de instalación para piezómetros) y cantidades. */
+export function CeldaAvance({ a, fuerte, tipo }: { a?: Avance; fuerte?: boolean; tipo?: TipoPerforacion }) {
+  if (!a) return <span className="text-gray-300">—</span>;
+  const color = tipo ? COLOR_TIPO_PERFORACION[tipo] : '#B46B52';
+  const hidro = tipo === 'Hidrogeológicos';
+  return (
+    <div className="min-w-36 space-y-1.5">
+      <BarraPct etiqueta={hidro ? 'Perforación' : undefined} valor={a.pct} color={color} fuerte={fuerte} />
+      {hidro && <BarraPct etiqueta="Instalación" valor={a.pctInstalacion} color="#28374B" fuerte={fuerte} />}
+      <div className="text-[11px] text-gris">{cantidades(a)}</div>
     </div>
   );
 }
@@ -101,14 +122,13 @@ export function MatrizZonaTipo({ d }: { d: ResumenPerforacion }) {
               <tr key={z.zona} className="border-b border-linea/60 align-top">
                 <th scope="row" className="py-3 pr-4 text-left font-medium text-navy-800">{z.zona}
                   </th>
-                {TIPOS_PERFORACION.map((t) => <td key={t} className="px-3 py-3"><CeldaAvance a={z.porTipo[t]} tipo={t} />
-                  {z.porTipo[t] && <div className="mt-0.5 text-[11px] text-gris">{fmtNum(z.porTipo[t]!.metrosEjec)} / {fmtNum(z.porTipo[t]!.metrosPlan)} m</div>}</td>)}
+                {TIPOS_PERFORACION.map((t) => <td key={t} className="px-3 py-3"><CeldaAvance a={z.porTipo[t]} tipo={t} /></td>)}
                 <td className="py-3 pl-3 text-right tabular-nums">{z.maquinasPerforando}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-gris">En cada celda: perforaciones completadas / programadas y su % de avance (las que están en ejecución aún no suman). Los metros son solo referencia.</p>
+        <p className="mt-2 text-xs text-gris">% de avance = metros perforados ÷ programados (máx. 100 %). Piezómetros: perforación e instalación (instalados = terminados en el dashboard). El detalle de metros y sondajes está en el dashboard de perforación.</p>
       </div>
 
       <ul className="space-y-2 md:hidden">
@@ -142,11 +162,16 @@ export function ListaZonaTipo({ d }: { d: ResumenPerforacion }) {
         <li key={zona + tipo}>
           <div className="flex items-baseline justify-between gap-2 text-xs">
             <span className="flex min-w-0 items-center gap-1.5 truncate"><MarcaTipo tipo={tipo} /><span className="truncate">{zona} · {tipo === 'Hidrogeológicos' ? 'Hidro' : 'Geomet'}</span></span>
-            <span className="shrink-0 tabular-nums"><span className="text-claro/70">{a.completadas}/{a.total}</span> <strong className="text-white">{fmtPct(a.pct)}</strong></span>
+            <span className="shrink-0 tabular-nums">
+              {tipo === 'Hidrogeológicos'
+                ? <><span className="text-claro/70">Perf.</span> <strong className="text-white">{fmtPct(a.pct)}</strong> <span className="text-claro/70">· Inst.</span> <strong className="text-white">{fmtPct(a.pctInstalacion)}</strong></>
+                : <strong className="text-white">{fmtPct(a.pct)}</strong>}
+            </span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/15">
             <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.pct)}%`, background: COLOR_TIPO_PERFORACION[tipo] }} />
           </div>
+          <div className="mt-0.5 text-[11px] text-claro/70">{a.completado && tipo !== 'Hidrogeológicos' ? 'Completado · ' : ''}{cantidades(a)}</div>
         </li>
       ))}
     </ul>

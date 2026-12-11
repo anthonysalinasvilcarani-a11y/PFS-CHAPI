@@ -86,8 +86,11 @@ La pestaña **Perforaciones** y su parte del **Resumen** ya no se digitan: leen 
 - Solo se consideran **Geometalúrgicos** e **Hidrogeológicos (piezómetros)**. Los sondajes de **recursos** los controla
   Geología y se descartan (también de las máquinas).
 - El control es **por zona y tipo**: no se muestra un % global único.
-- **% de avance = perforaciones completadas ÷ programadas.** Las que están en ejecución aún no suman; los metros se
-  muestran solo como referencia.
+- **% de avance = metros perforados ÷ programados** de cada zona y tipo (sin re-perforaciones), con **tope de 100 %**:
+  lo que llega a 100 % se marca **Completado**. Los metros no se muestran: ese detalle está en el dashboard de perforación.
+- Se muestran las cantidades de sondajes **terminados** y **en ejecución**.
+- **Piezómetros**: avance de **perforación** (metros) y de **instalación** (piezómetros "Completado" ÷ programados,
+  porque el dashboard solo marca Completado al terminar la instalación).
 
 - Ese dashboard no permite lectura directa desde otro sitio, así que la app la pide a `/api/perforacion`,
   que `vercel.json` redirige a `…/api/dashboard?periodo=30d` (en desarrollo lo hace `vite.config.ts`).

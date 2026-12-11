@@ -16,25 +16,36 @@ describe('perforación en vivo (solo Geomet e Hidrogeología)', () => {
     expect(tipoDe('Resource')).toBeNull();
     expect(tipoDe('Otro')).toBeNull();
   });
-  it('% de avance = completadas / programadas, por zona y tipo', () => {
+  it('% de avance por metros (ejecutado / programado, sin gemelos), por zona y tipo', () => {
     expect(d.zonas.map((z) => z.zona)).toEqual(['Pampa Negra', 'Candelaria', 'Cuprita-Atahualpa']);
     const [pn, ca, cu] = d.zonas;
-    expect(pn.porTipo.Geometalúrgicos).toMatchObject({ total: 7, completadas: 2 });
-    expect(pn.porTipo.Geometalúrgicos!.pct).toBeCloseTo(28.6, 1);
-    expect(pn.porTipo.Hidrogeológicos).toMatchObject({ total: 4, completadas: 3, enEjecucion: 1, pct: 75 });
-    expect(pn).toMatchObject({ total: 11, completadas: 5 });
-    expect(cu.porTipo.Geometalúrgicos!.pct).toBeCloseTo(63.6, 1);
+    expect(pn.porTipo.Geometalúrgicos).toMatchObject({ total: 7, completadas: 2, completado: false });
+    expect(pn.porTipo.Geometalúrgicos!.pct).toBeCloseTo(43.1, 1);
+    // Piezómetros: perforación 100 % (990,3 de 990,3 m) e instalación 3 de 4.
+    expect(pn.porTipo.Hidrogeológicos).toMatchObject({ total: 4, completadas: 3, enEjecucion: 1, pct: 100, completado: true, pctInstalacion: 75 });
+    expect(cu.porTipo.Geometalúrgicos!.pct).toBeCloseTo(87.9, 1); // igual al dashboard, sin gemelos
     expect(cu.porTipo.Hidrogeológicos).toBeUndefined();
-    expect(ca).toMatchObject({ total: 2, completadas: 0, pct: 0 });
+    expect(ca.porTipo.Hidrogeológicos).toMatchObject({ total: 2, completadas: 0, pct: 0, pctInstalacion: 0 });
     expect(ca.porTipo.Geometalúrgicos).toBeUndefined();
-    expect(d.zonas.every((z) => TIPOS_PERFORACION.every((t) => (z.porTipo[t]?.pct ?? 0) <= 100))).toBe(true);
   });
-  it('por tipo y totales sin Recursos', () => {
-    expect(d.porTipo.Geometalúrgicos).toMatchObject({ total: 18, completadas: 9, enEjecucion: 3, pct: 50 });
-    expect(d.porTipo.Hidrogeológicos).toMatchObject({ total: 6, completadas: 3, enEjecucion: 1, pct: 50 });
-    expect(d.totales).toMatchObject({ total: 24, completadas: 12, pct: 50 });
+  it('ningún % pasa de 100: lo perforado de más cuenta como completado', () => {
+    const r = resumirPerforacion({ tablero: { proyectos: { lista: [{ proyecto: 'Pampa Negra', tipos: [
+      { dhType: 'Geometalúrgico', programado: 1000, ejecutado: 1200, sondajes: { total: 5, completado: 5 } },
+      { dhType: 'Hidrogeológico', programado: 1000, ejecutado: 500, sondajes: { total: 2, completado: 1, ejecucion: 1 } },
+    ] }] } } });
+    const z = r.zonas[0];
+    expect(z.porTipo.Geometalúrgicos).toMatchObject({ pct: 100, completado: true, pctInstalacion: 100 });
+    expect(z.porTipo.Hidrogeológicos).toMatchObject({ pct: 50, completado: false, pctInstalacion: 50 });
+    expect(z.pct).toBe(75); // el exceso de Geomet no infla la zona
+  });
+  it('por tipo sin Recursos', () => {
+    expect(d.porTipo.Geometalúrgicos).toMatchObject({ total: 18, completadas: 9, enEjecucion: 3 });
+    expect(d.porTipo.Geometalúrgicos.pct).toBeCloseTo(((917.5 + 2074.4) / (2129.5 + 2360.4)) * 100, 5);
+    expect(d.porTipo.Hidrogeológicos).toMatchObject({ total: 6, completadas: 3, enEjecucion: 1, pctInstalacion: 50 });
     expect('Recursos' in d.porTipo).toBe(false);
     expect(d.corte).toBe('2026-12-10');
+    const todos = d.zonas.flatMap((z) => Object.values(z.porTipo));
+    expect(todos.every((a) => a!.pct <= 100 && a!.pctInstalacion <= 100)).toBe(true);
   });
   it('solo máquinas Geomet e Hidro, con alerta para las que no perforan', () => {
     expect(d.maquinas).toMatchObject({ perforando: 4, total: 5 });
@@ -51,13 +62,16 @@ describe('perforación en vivo (solo Geomet e Hidrogeología)', () => {
     expect(r.totales).toMatchObject({ total: 0, pct: 0 });
     expect(r.maquinas.lista).toEqual([]);
   });
-  it('exporta una fila por zona × tipo, sin totales', () => {
+  it('exporta una fila por zona × tipo, con % y cantidades y sin metros', () => {
     const t = tablaPerforacion(d);
+    expect(t.encabezados.some((h) => /(^|\s)metros?\b/i.test(h))).toBe(false);
     const filas = leerCSV(generarCSV(t.encabezados, t.datos));
-    expect(filas).toHaveLength(4);
     expect(filas.map((f) => `${f.Zona}|${f.Tipo}`)).toEqual([
       'Pampa Negra|Geometalúrgicos', 'Pampa Negra|Hidrogeológicos', 'Candelaria|Hidrogeológicos', 'Cuprita-Atahualpa|Geometalúrgicos',
     ]);
+    expect(String(filas[1]['% avance perforación'])).toBe('100');
+    expect(String(filas[1]['% instalación (piezómetros)'])).toBe('75');
+    expect(String(filas[3]['% avance perforación'])).toBe('87,9');
     expect(String(filas[3]['Máquinas perforando'])).toBe('3');
   });
 });

@@ -236,14 +236,18 @@ export default function ResumenPage() {
                       <td className="py-2 text-navy-800">{z.zona}</td>
                       {TIPOS_PERFORACION.map((t) => (
                         <td key={t} className="py-2 text-right tabular-nums">
-                          {z.porTipo[t] ? <>{z.porTipo[t]!.completadas}/{z.porTipo[t]!.total}<span className="block text-xs font-normal text-gris">{fmtPct(z.porTipo[t]!.pct)}{z.porTipo[t]!.enEjecucion ? ` · ${z.porTipo[t]!.enEjecucion} en ejec.` : ''}</span></> : <span className="text-gray-300">—</span>}
+                          {z.porTipo[t] ? <>
+                            <span className="font-medium text-navy-800">{fmtPct(z.porTipo[t]!.pct)}</span>
+                            {t === 'Hidrogeológicos' && <span className="block text-xs text-navy-800">inst. {fmtPct(z.porTipo[t]!.pctInstalacion)}</span>}
+                            <span className="block text-xs font-normal text-gris">{z.porTipo[t]!.completadas}/{z.porTipo[t]!.total} term.{z.porTipo[t]!.enEjecucion ? ` · ${z.porTipo[t]!.enEjecucion} en ejec.` : ''}</span>
+                          </> : <span className="text-gray-300">—</span>}
                         </td>
                       ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-xs text-gris">Perforaciones completadas / programadas y % de avance (solo geometalúrgicas e hidrogeológicas). Fuente: MPC Surface Drilling Report{p.corte ? `, reporte del ${fmtFecha(p.corte)}` : ''}{perf.desdeRespaldo ? ' (últimos datos guardados)' : ''}.</p>
+              <p className="mt-2 text-xs text-gris">% de avance = metros perforados ÷ programados (máx. 100 %); piezómetros con perforación e instalación. Solo geometalúrgicas e hidrogeológicas. Fuente: MPC Surface Drilling Report{p.corte ? `, reporte del ${fmtFecha(p.corte)}` : ''}{perf.desdeRespaldo ? ' (últimos datos guardados)' : ''}.</p>
             </>
           ) : <p className="text-sm text-gris">{perf.cargando ? 'Leyendo el dashboard de perforación…' : perf.error}</p>}
         </Panel>
