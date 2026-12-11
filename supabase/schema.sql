@@ -78,6 +78,11 @@ create table if not exists public.costos (
   presupuesto_usd numeric(14,2) not null default 0,
   comprometido_usd numeric(14,2) not null default 0,
   ejecutado_usd numeric(14,2) not null default 0,
+  etapa text not null default 'PFS' check (etapa in ('PFS','FS')),
+  centro_costo text not null default '',
+  centro_costo_nombre text not null default '',
+  plan_mensual jsonb not null default '{}'::jsonb,  -- {"2026-01": 1000, …, "2028": 5000}
+  real_mensual jsonb not null default '{}'::jsonb,
   es_ejemplo boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

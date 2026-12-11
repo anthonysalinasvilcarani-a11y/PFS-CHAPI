@@ -3,10 +3,12 @@ import { TABLAS_CON_EJEMPLO } from '../types/models';
 import { CONFIG_POR_DEFECTO, type Repo } from './repo';
 import { DATOS_EJEMPLO } from './ejemplo';
 import { CRONOGRAMA_INICIAL, ESTADO_AREAS_INICIAL } from './cronogramaInicial';
+import { PRESUPUESTO_BASE } from './presupuestoBase';
 
 const PREFIJO = 'chapi-pfs:';
 const CLAVE_INICIALIZADO = PREFIJO + 'inicializado';
 const CLAVE_CRONOGRAMA = PREFIJO + 'cronograma-inicializado';
+const CLAVE_PRESUPUESTO = PREFIJO + 'presupuesto-base-rv00';
 
 function leer<K extends NombreTabla>(tabla: K): Tablas[K][] {
   try {
@@ -40,6 +42,11 @@ function inicializar() {
     escribir('cronograma', CRONOGRAMA_INICIAL.map((d) => nuevaFila<'cronograma'>(d)));
     escribir('estado_areas', ESTADO_AREAS_INICIAL.map((d) => nuevaFila<'estado_areas'>(d)));
     localStorage.setItem(CLAVE_CRONOGRAMA, '1');
+  }
+  // Presupuesto base real (Excel CHP-1311 Rv00): reemplaza los antiguos costos de ejemplo, una sola vez.
+  if (!localStorage.getItem(CLAVE_PRESUPUESTO)) {
+    escribir('costos', PRESUPUESTO_BASE.map((d) => nuevaFila<'costos'>(d)));
+    localStorage.setItem(CLAVE_PRESUPUESTO, '1');
   }
 }
 

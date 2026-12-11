@@ -51,13 +51,25 @@ export interface Perforacion extends Base {
   laboratorio: string;
 }
 
+export type EtapaCosto = 'PFS' | 'FS';
+
+/** Montos por periodo: 'AAAA-MM' (2026–2027, mensual) o 'AAAA' (2028 en adelante, anual). */
+export type MontosPeriodo = Record<string, number>;
+
 export interface Costo extends Base {
   partida: string;
   especialidad: Especialidad;
   proveedor: string;
+  /** Suma del plan (presupuesto base). */
   presupuesto_usd: number;
   comprometido_usd: number;
+  /** Suma del real registrado. */
   ejecutado_usd: number;
+  etapa: EtapaCosto;
+  centro_costo: string;
+  centro_costo_nombre: string;
+  plan_mensual: MontosPeriodo;
+  real_mensual: MontosPeriodo;
 }
 
 export interface Registro extends Base {
@@ -116,7 +128,7 @@ export interface Tablas {
 export type NombreTabla = keyof Tablas;
 /** Tablas que tienen datos de ejemplo (el cronograma se carga con datos reales de la lámina;
  *  las perforaciones se leen en vivo del dashboard de perforación). */
-export const TABLAS_CON_EJEMPLO = ['entregables', 'costos', 'riesgos'] as const;
+export const TABLAS_CON_EJEMPLO = ['entregables', 'riesgos'] as const;
 export type TablaConEjemplo = (typeof TABLAS_CON_EJEMPLO)[number];
 /** 'perforaciones' es la tabla antigua por sondaje: ya no se muestra, solo se limpian sus ejemplos. */
 export const NOMBRES_TABLA: NombreTabla[] = [...TABLAS_CON_EJEMPLO, 'perforaciones', 'cronograma', 'estado_areas'];

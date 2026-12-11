@@ -9,7 +9,7 @@ Un solo **editor** modifica los datos; gerencia y áreas **solo consultan** (no 
 | **Resumen** | Avance ponderado vs planificado, metros perforados, costo ejecutado, riesgos y RFIs abiertos; curva S, metros por zona y avance por especialidad |
 | **Entregables** | Código `CHP-WBS-Disciplina-Tipo-Correlativo-Rev` (validado), especialidad, fechas, % avance, peso, estado |
 | **Perforaciones y muestras** | Zona, sondaje, DDH/RC, metros plan/ejecutados, muestras enviadas/con resultado, laboratorio |
-| **Costos y presupuesto** | Presupuesto, comprometido, ejecutado (USD); saldo, disponible y % ejecutado calculados |
+| **Costos · Control CAPEX** | Presupuesto base CHP-1311-PM-REG-001 Rv00 por centro de costo y partida (PFS; FS plegada), plan y real mes a mes, curva S, gasto mensual y registro del real de cada mes |
 | **Riesgos, RFIs y minutas** | Tipo, descripción, responsable, fechas, nivel, estado, referencia de minuta; marca de vencidos |
 | **Ajustes** | Periodo de la PFS (curva S) y carga/borrado de datos de ejemplo |
 
@@ -50,7 +50,14 @@ Todas las filas de ejemplo tienen `es_ejemplo = true`, el prefijo **[EJEMPLO]** 
 - **Avance ponderado** = Σ(% avance × peso) / Σ peso.
 - **Curva S planificada:** cada entregable avanza linealmente entre su inicio y su fin planificado.
 - **Curva S real:** se conoce solo el % actual; para fechas pasadas se supone avance lineal desde el inicio hasta hoy (o hasta el fin real).
-- **Costos:** saldo = presupuesto − ejecutado; disponible = presupuesto − comprometido.
+- **Costos:** presupuesto = suma del plan mensual; real acumulado = suma de los meses registrados; saldo = presupuesto − real. Solo la etapa PFS entra en los indicadores.
+
+### Registrar el gasto real del mes
+1. Entra como editor → **Costos → ＋ Registrar gasto del mes**.
+2. Elige el mes (por defecto, el primer mes cerrado sin real), escribe el real de cada partida (vacío = 0) o usa **Copiar plan del mes**, y guarda.
+3. El aviso amarillo indica los meses cerrados que faltan registrar.
+
+Para cargar el presupuesto en Supabase, ejecuta una vez `supabase/migracion_costos_capex.sql` en el SQL Editor (borra los datos de ejemplo y carga las 33 partidas; se puede volver a ejecutar sin duplicar ni borrar el real registrado).
 
 ## Estructura
 ```

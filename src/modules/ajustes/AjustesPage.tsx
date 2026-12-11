@@ -80,7 +80,7 @@ export default function AjustesPage() {
         <Confirmar titulo="Borrar datos de ejemplo" textoOk="Borrar"
           mensaje="Se eliminarán todas las filas marcadas como ejemplo en todos los módulos. Los datos reales no se tocan."
           onCancelar={() => setConfirmar(null)}
-          onOk={() => { setConfirmar(null); ejecutar(async () => { for (const t of [...TABLAS_CON_EJEMPLO, 'perforaciones'] as const) await repo.removeEjemplo(t); }, 'Datos de ejemplo eliminados.'); }} />
+          onOk={() => { setConfirmar(null); ejecutar(async () => { for (const t of [...TABLAS_CON_EJEMPLO, 'costos', 'perforaciones'] as const) await repo.removeEjemplo(t); }, 'Datos de ejemplo eliminados.'); }} />
       )}
     </div>
   );

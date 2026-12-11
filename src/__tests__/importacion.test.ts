@@ -3,7 +3,6 @@ import { validarCodigo } from '../lib/codigoEntregable';
 import { parsearFecha, parsearNumero, validarFila } from '../lib/campos';
 import { generarCSV, generarXLSX, leerCSV, leerXLSX, mapearEncabezados, tablaExportable } from '../lib/excel';
 import { defEntregables } from '../modules/entregables/definicion';
-import { defCostos } from '../modules/costos/definicion';
 import { defRiesgos } from '../modules/riesgos/definicion';
 import { DATOS_EJEMPLO } from '../data/ejemplo';
 import { CRONOGRAMA_INICIAL, ESTADO_AREAS_INICIAL } from '../data/cronogramaInicial';
@@ -49,7 +48,7 @@ describe('parseo', () => {
 });
 
 const defs = {
-  entregables: defEntregables, costos: defCostos, riesgos: defRiesgos,
+  entregables: defEntregables, riesgos: defRiesgos,
   cronograma: defCronograma, estado_areas: defEstadoAreas,
 } as const;
 const DATOS = { ...DATOS_EJEMPLO, cronograma: CRONOGRAMA_INICIAL, estado_areas: ESTADO_AREAS_INICIAL };

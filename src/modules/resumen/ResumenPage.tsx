@@ -74,8 +74,9 @@ export default function ResumenPage() {
       porEsp: avancePorEspecialidad(e).filter((x) => x.n > 0),
       curva: curvaS(e, cfg, hoy),
       entVencidos: e.filter((x) => entregableVencido(x, hoy)),
-      costos: totalesCostos(cos.filas),
-      sobrecosto: cos.filas.filter((c) => c.ejecutado_usd > c.presupuesto_usd),
+      // Solo la etapa PFS: FS es posterior y no entra en el control actual.
+      costos: totalesCostos(cos.filas.filter((c) => (c.etapa ?? 'PFS') === 'PFS')),
+      sobrecosto: cos.filas.filter((c) => (c.etapa ?? 'PFS') === 'PFS' && c.ejecutado_usd > c.presupuesto_usd),
       reg: resumenRegistros(rie.filas, hoy),
       altos: rie.filas.filter((r) => r.tipo === 'Riesgo' && r.nivel === 'Alto' && registroAbierto(r)),
       regVencidos: rie.filas.filter((r) => registroVencido(r, hoy)),

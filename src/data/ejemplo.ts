@@ -1,6 +1,6 @@
 // DATOS DE EJEMPLO – NO SON DATOS REALES DEL PROYECTO.
 // Todas las filas llevan es_ejemplo = true y el prefijo "[EJEMPLO]" en su texto principal.
-import type { Costo, Entregable, Nueva, Registro, Tablas, TablaConEjemplo } from '../types/models';
+import type { Entregable, Nueva, Registro, Tablas, TablaConEjemplo } from '../types/models';
 
 const E = '[EJEMPLO] ';
 
@@ -25,23 +25,6 @@ const entregables: Nueva<Entregable>[] = [
   avance_pct, peso, estado, es_ejemplo: true,
 })) as Nueva<Entregable>[];
 
-const costos: Nueva<Costo>[] = [
-  ['Perforación diamantina (DDH)', 'Geología', 'Perforadora Andina SAC', 650000, 600000, 420000],
-  ['Perforación de aire reverso (RC)', 'Geología', 'Perforadora Andina SAC', 280000, 250000, 95000],
-  ['Análisis químicos de muestras', 'Geología', 'ALS Perú', 120000, 90000, 61000],
-  ['Modelamiento y estimación de recursos', 'Geología', 'Consultora GeoMin', 95000, 95000, 40000],
-  ['Piezómetros y pruebas de bombeo', 'Hidrogeología', 'HidroAndes', 140000, 120000, 98000],
-  ['Logueo geotécnico y ensayos de laboratorio', 'Geomecánica', 'GeoTec Lab', 85000, 70000, 52000],
-  ['Pruebas metalúrgicas en columnas', 'Metalurgia', 'Laboratorio Metalúrgico Sur', 210000, 210000, 160000],
-  ['Ingeniería de procesos SX-EW', 'Procesos', 'Ingeniería Pacífico', 160000, 80000, 35000],
-  ['Ingeniería de infraestructura', 'Infraestructura', 'Ingeniería Pacífico', 130000, 40000, 8000],
-  ['Línea base ambiental y social', 'Ambiental', 'EcoConsult', 180000, 180000, 125000],
-  ['Estimado de costos CAPEX/OPEX', 'Costos', 'Costos & Proyectos', 75000, 0, 0],
-  ['Topografía y fotogrametría', 'Infraestructura', 'TopoDron', 45000, 45000, 48500],
-].map(([partida, especialidad, proveedor, presupuesto_usd, comprometido_usd, ejecutado_usd]) => ({
-  partida: E + partida, especialidad, proveedor, presupuesto_usd, comprometido_usd, ejecutado_usd, es_ejemplo: true,
-})) as Nueva<Costo>[];
-
 const riesgos: Nueva<Registro>[] = [
   ['Riesgo', 'Recuperación metalúrgica menor a la esperada en mineral mixto', 'Metalurgia', 'C. Mendoza', '2026-08-12', '2027-01-31', 'Alto', 'Abierto', 'MIN-2026-014'],
   ['Riesgo', 'Retraso en permisos de uso de agua', 'Hidrogeología', 'R. Flores', '2026-06-20', '2026-12-31', 'Alto', 'En proceso', 'MIN-2026-009'],
@@ -60,6 +43,5 @@ const riesgos: Nueva<Registro>[] = [
 
 export const DATOS_EJEMPLO: { [K in TablaConEjemplo]: Nueva<Tablas[K]>[] } = {
   entregables,
-  costos,
   riesgos,
 };
