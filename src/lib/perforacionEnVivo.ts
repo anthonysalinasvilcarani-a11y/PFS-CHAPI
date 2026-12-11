@@ -5,6 +5,8 @@ import { ZONAS } from '../config/catalogos';
 import { normalizar } from './formato';
 import { pct } from './calculos';
 
+const tope = (x: number) => Math.min(100, Math.max(0, x));
+
 export const URL_DASHBOARD_PERFORACION = 'https://dashboard-gerencial-ten.vercel.app/';
 export const RUTA_API_PERFORACION = '/api/perforacion';
 
@@ -30,6 +32,19 @@ export function tipoDe(dhType: string | null | undefined): TipoPerforacion | nul
   if (n.startsWith('geomet')) return 'Geometalúrgicos';
   if (n.startsWith('hidro') || n.startsWith('hydro') || n.includes('piezo')) return 'Hidrogeológicos';
   return null;
+}
+
+/**
+ * Temporal: zona · tipo cuyo % va por número de sondajes (terminados ÷ programados) porque el dashboard
+ * de perforación aún no registra todos sus sondajes (Pampa Negra · Geomet: 3 de 7 registrados al 10/12/2026).
+ * Quitar la entrada cuando el dashboard tenga los sondajes completos; entonces vuelve a calcularse por metros.
+ */
+export const AVANCE_POR_NUMERO: { zona: string; tipo: TipoPerforacion }[] = [{ zona: 'Pampa Negra', tipo: 'Geometalúrgicos' }];
+
+/** Aplica la excepción: % por número, y metros equivalentes para que las sumas de zona y tipo usen ese mismo %. */
+function porNumero(a: Avance): Avance {
+  const p = tope(pct(a.completadas, a.total));
+  return { ...a, pct: p, completado: p >= 100, porNumero: true, metrosEjec: (a.metrosPlan * p) / 100 };
 }
 
 // ---------- Esquema mínimo de la respuesta (tolera campos extra o nuevos) ----------
@@ -78,6 +93,8 @@ export interface Avance {
   pctInstalacion: number;
   /** pct llegó a 100. */
   completado: boolean;
+  /** true si el % va temporalmente por número de sondajes (ver AVANCE_POR_NUMERO). */
+  porNumero?: boolean;
   /** Metros: solo para calcular el %, no se muestran (el detalle está en el dashboard de perforación). */
   metrosPlan: number;
   metrosEjec: number;
@@ -116,7 +133,6 @@ export interface ResumenPerforacion {
 }
 
 const vacio = (): Avance => ({ total: 0, completadas: 0, enEjecucion: 0, pendientes: 0, pct: 0, pctInstalacion: 0, completado: false, metrosPlan: 0, metrosEjec: 0 });
-const tope = (x: number) => Math.min(100, Math.max(0, x));
 
 function deBloque(b: z.infer<typeof bloque>): Avance {
   const s = b.sondajes ?? {};
@@ -180,6 +196,9 @@ export function resumirPerforacion(json: unknown): ResumenPerforacion {
         const tipo = tipoDe(t.dhType);
         if (tipo) porTipo[tipo] = porTipo[tipo] ? sumar([porTipo[tipo]!, deBloque(t)]) : deBloque(t);
       }
+      for (const x of AVANCE_POR_NUMERO) {
+        if (x.zona === p.proyecto && porTipo[x.tipo]) porTipo[x.tipo] = porNumero(porTipo[x.tipo]!);
+      }
       return { zona: p.proyecto, ...sumar(Object.values(porTipo)), porTipo, maquinasPerforando: lista.filter((m) => m.perforando && m.zona === p.proyecto).length };
     })
     .filter((z) => z.total > 0)
@@ -239,13 +258,13 @@ export async function leerPerforacion(): Promise<LecturaPerforacion> {
 
 /** Filas para exportar a Excel/CSV: una por zona × tipo (el control es por zona y tipo). */
 export function tablaPerforacion(d: ResumenPerforacion) {
-  const encabezados = ['Zona', 'Tipo', '% avance perforación', '% instalación (piezómetros)', 'Programados', 'Terminados', 'En ejecución', 'Pendientes', 'Máquinas perforando'];
+  const encabezados = ['Zona', 'Tipo', '% avance perforación', 'Base del %', '% instalación (piezómetros)', 'Programados', 'Terminados', 'En ejecución', 'Pendientes', 'Máquinas perforando'];
   const datos: (string | number | null)[][] = [];
   for (const z of d.zonas) for (const t of TIPOS_PERFORACION) {
     const a = z.porTipo[t];
     if (!a) continue;
     const maq = d.maquinas.lista.filter((m) => m.perforando && m.zona === z.zona && m.tipo === t).length;
-    datos.push([z.zona, t, Math.round(a.pct * 10) / 10, t === 'Hidrogeológicos' ? Math.round(a.pctInstalacion * 10) / 10 : null,
+    datos.push([z.zona, t, Math.round(a.pct * 10) / 10, a.porNumero ? 'N.º de sondajes (temporal)' : 'Metros', t === 'Hidrogeológicos' ? Math.round(a.pctInstalacion * 10) / 10 : null,
       a.total, a.completadas, a.enEjecucion, a.pendientes, maq]);
   }
   return { encabezados, datos };

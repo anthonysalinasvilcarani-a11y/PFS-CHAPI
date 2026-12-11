@@ -19,11 +19,14 @@ describe('perforación en vivo (solo Geomet e Hidrogeología)', () => {
   it('% de avance por metros (ejecutado / programado, sin gemelos), por zona y tipo', () => {
     expect(d.zonas.map((z) => z.zona)).toEqual(['Pampa Negra', 'Candelaria', 'Cuprita-Atahualpa']);
     const [pn, ca, cu] = d.zonas;
-    expect(pn.porTipo.Geometalúrgicos).toMatchObject({ total: 7, completadas: 2, completado: false });
-    expect(pn.porTipo.Geometalúrgicos!.pct).toBeCloseTo(43.1, 1);
+    // Excepción temporal: PN · Geomet va por número de sondajes (el dashboard solo registra 3 de 7).
+    expect(pn.porTipo.Geometalúrgicos).toMatchObject({ total: 7, completadas: 2, completado: false, porNumero: true });
+    expect(pn.porTipo.Geometalúrgicos!.pct).toBeCloseTo(28.6, 1);
     // Piezómetros: perforación 100 % (990,3 de 990,3 m) e instalación 3 de 4.
     expect(pn.porTipo.Hidrogeológicos).toMatchObject({ total: 4, completadas: 3, enEjecucion: 1, pct: 100, completado: true, pctInstalacion: 75 });
     expect(cu.porTipo.Geometalúrgicos!.pct).toBeCloseTo(87.9, 1); // igual al dashboard, sin gemelos
+    expect(cu.porTipo.Geometalúrgicos!.porNumero).toBeUndefined();
+    expect(pn.porTipo.Hidrogeológicos!.porNumero).toBeUndefined();
     expect(cu.porTipo.Hidrogeológicos).toBeUndefined();
     expect(ca.porTipo.Hidrogeológicos).toMatchObject({ total: 2, completadas: 0, pct: 0, pctInstalacion: 0 });
     expect(ca.porTipo.Geometalúrgicos).toBeUndefined();
@@ -40,7 +43,7 @@ describe('perforación en vivo (solo Geomet e Hidrogeología)', () => {
   });
   it('por tipo sin Recursos', () => {
     expect(d.porTipo.Geometalúrgicos).toMatchObject({ total: 18, completadas: 9, enEjecucion: 3 });
-    expect(d.porTipo.Geometalúrgicos.pct).toBeCloseTo(((917.5 + 2074.4) / (2129.5 + 2360.4)) * 100, 5);
+    expect(d.porTipo.Geometalúrgicos.pct).toBeCloseTo((((2 / 7) * 2129.5 + 2074.4) / (2129.5 + 2360.4)) * 100, 5);
     expect(d.porTipo.Hidrogeológicos).toMatchObject({ total: 6, completadas: 3, enEjecucion: 1, pctInstalacion: 50 });
     expect('Recursos' in d.porTipo).toBe(false);
     expect(d.corte).toBe('2026-12-10');
@@ -69,6 +72,9 @@ describe('perforación en vivo (solo Geomet e Hidrogeología)', () => {
     expect(filas.map((f) => `${f.Zona}|${f.Tipo}`)).toEqual([
       'Pampa Negra|Geometalúrgicos', 'Pampa Negra|Hidrogeológicos', 'Candelaria|Hidrogeológicos', 'Cuprita-Atahualpa|Geometalúrgicos',
     ]);
+    expect(filas[0]['Base del %']).toBe('N.º de sondajes (temporal)');
+    expect(String(filas[0]['% avance perforación'])).toBe('28,6');
+    expect(filas[3]['Base del %']).toBe('Metros');
     expect(String(filas[1]['% avance perforación'])).toBe('100');
     expect(String(filas[1]['% instalación (piezómetros)'])).toBe('75');
     expect(String(filas[3]['% avance perforación'])).toBe('87,9');

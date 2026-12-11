@@ -89,6 +89,9 @@ La pestaña **Perforaciones** y su parte del **Resumen** ya no se digitan: leen 
 - **% de avance = metros perforados ÷ programados** de cada zona y tipo (sin re-perforaciones), con **tope de 100 %**:
   lo que llega a 100 % se marca **Completado**. Los metros no se muestran: ese detalle está en el dashboard de perforación.
 - Se muestran las cantidades de sondajes **terminados** y **en ejecución**.
+- **Excepción temporal:** Pampa Negra · Geomet va por **número de sondajes** (terminados ÷ programados) porque el
+  dashboard aún no registra todos sus sondajes. Se quita borrando su entrada en `AVANCE_POR_NUMERO`
+  (`src/lib/perforacionEnVivo.ts`).
 - **Piezómetros**: avance de **perforación** (metros) y de **instalación** (piezómetros "Completado" ÷ programados,
   porque el dashboard solo marca Completado al terminar la instalación).
 

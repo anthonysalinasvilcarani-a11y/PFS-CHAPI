@@ -47,7 +47,7 @@ export function GraficoAvanceZonaTipo({ d }: { d: ResumenPerforacion }) {
                   <div key={t} className="flex items-center gap-2">
                     <MarcaTipo tipo={t} />{t}: <strong>{fmtPct(z.porTipo[t]!.pct)}</strong>
                     {t === 'Hidrogeológicos' && <span>· inst. <strong>{fmtPct(z.porTipo[t]!.pctInstalacion)}</strong></span>}
-                    <span className="text-gris">({cantidades(z.porTipo[t]!)})</span>
+                    <span className="text-gris">({cantidades(z.porTipo[t]!)}{z.porTipo[t]!.porNumero ? ` · ${NOTA_POR_NUMERO}` : ''})</span>
                   </div>
                 ))}
               </div>
@@ -61,6 +61,8 @@ export function GraficoAvanceZonaTipo({ d }: { d: ResumenPerforacion }) {
     </ResponsiveContainer>
   );
 }
+
+export const NOTA_POR_NUMERO = '% por n.º de sondajes (temporal)';
 
 /** "2 de 7 terminados · 3 en ejecución" (sin metros: ese detalle está en el dashboard de perforación). */
 export function cantidades(a: Avance) {
@@ -95,6 +97,7 @@ export function CeldaAvance({ a, fuerte, tipo }: { a?: Avance; fuerte?: boolean;
       <BarraPct etiqueta={hidro ? 'Perforación' : undefined} valor={a.pct} color={color} fuerte={fuerte} />
       {hidro && <BarraPct etiqueta="Instalación" valor={a.pctInstalacion} color="#28374B" fuerte={fuerte} />}
       <div className="text-[11px] text-gris">{cantidades(a)}</div>
+      {a.porNumero && <div className="text-[11px] italic text-cobre-600">{NOTA_POR_NUMERO}</div>}
     </div>
   );
 }
@@ -171,7 +174,7 @@ export function ListaZonaTipo({ d }: { d: ResumenPerforacion }) {
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/15">
             <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.pct)}%`, background: COLOR_TIPO_PERFORACION[tipo] }} />
           </div>
-          <div className="mt-0.5 text-[11px] text-claro/70">{a.completado && tipo !== 'Hidrogeológicos' ? 'Completado · ' : ''}{cantidades(a)}</div>
+          <div className="mt-0.5 text-[11px] text-claro/70">{a.completado && tipo !== 'Hidrogeológicos' ? 'Completado · ' : ''}{cantidades(a)}{a.porNumero ? ` · ${NOTA_POR_NUMERO}` : ''}</div>
         </li>
       ))}
     </ul>
