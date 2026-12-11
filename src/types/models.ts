@@ -114,10 +114,12 @@ export interface Tablas {
   estado_areas: NotaEstado;
 }
 export type NombreTabla = keyof Tablas;
-/** Tablas que tienen datos de ejemplo (el cronograma se carga con datos reales de la lámina). */
-export const TABLAS_CON_EJEMPLO = ['entregables', 'perforaciones', 'costos', 'riesgos'] as const;
+/** Tablas que tienen datos de ejemplo (el cronograma se carga con datos reales de la lámina;
+ *  las perforaciones se leen en vivo del dashboard de perforación). */
+export const TABLAS_CON_EJEMPLO = ['entregables', 'costos', 'riesgos'] as const;
 export type TablaConEjemplo = (typeof TABLAS_CON_EJEMPLO)[number];
-export const NOMBRES_TABLA: NombreTabla[] = [...TABLAS_CON_EJEMPLO, 'cronograma', 'estado_areas'];
+/** 'perforaciones' es la tabla antigua por sondaje: ya no se muestra, solo se limpian sus ejemplos. */
+export const NOMBRES_TABLA: NombreTabla[] = [...TABLAS_CON_EJEMPLO, 'perforaciones', 'cronograma', 'estado_areas'];
 
 /** Datos de una fila sin los campos gestionados por el sistema. */
 export type Nueva<T extends Base> = Omit<T, 'id' | 'created_at' | 'updated_at'>;

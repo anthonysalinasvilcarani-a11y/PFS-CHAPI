@@ -1,6 +1,6 @@
 // DATOS DE EJEMPLO – NO SON DATOS REALES DEL PROYECTO.
 // Todas las filas llevan es_ejemplo = true y el prefijo "[EJEMPLO]" en su texto principal.
-import type { Costo, Entregable, Nueva, Perforacion, Registro, Tablas, TablaConEjemplo } from '../types/models';
+import type { Costo, Entregable, Nueva, Registro, Tablas, TablaConEjemplo } from '../types/models';
 
 const E = '[EJEMPLO] ';
 
@@ -24,24 +24,6 @@ const entregables: Nueva<Entregable>[] = [
   codigo, nombre: E + nombre, especialidad, responsable, fecha_inicio, fecha_fin_plan, fecha_fin_real,
   avance_pct, peso, estado, es_ejemplo: true,
 })) as Nueva<Entregable>[];
-
-const perforaciones: Nueva<Perforacion>[] = [
-  ['Pampa Negra', 'PN-DDH-001', 'DDH', 350, 350, 'Completado', 175, 175, 'ALS'],
-  ['Pampa Negra', 'PN-DDH-002', 'DDH', 400, 400, 'Completado', 200, 160, 'ALS'],
-  ['Pampa Negra', 'PN-RC-003', 'RC', 250, 180, 'En ejecución', 90, 40, 'SGS'],
-  ['Pampa Negra', 'PN-RC-004', 'RC', 250, 0, 'Programado', 0, 0, 'SGS'],
-  ['Candelaria', 'CA-DDH-001', 'DDH', 300, 300, 'Completado', 150, 150, 'Certimin'],
-  ['Candelaria', 'CA-RC-002', 'RC', 200, 120, 'En ejecución', 60, 20, 'Certimin'],
-  ['Candelaria', 'CA-RC-003', 'RC', 200, 0, 'Programado', 0, 0, 'Certimin'],
-  ['Cuprita-Atahualpa', 'CU-DDH-001', 'DDH', 450, 450, 'Completado', 220, 200, 'ALS'],
-  ['Cuprita-Atahualpa', 'CU-DDH-002', 'DDH', 450, 210, 'Suspendido', 100, 60, 'ALS'],
-  ['Cuprita-Atahualpa', 'CU-RC-003', 'RC', 300, 0, 'Programado', 0, 0, 'SGS'],
-  ['Cuprita UG', 'CUG-DDH-001', 'DDH', 500, 280, 'En ejecución', 140, 50, 'Bureau Veritas'],
-  ['Cuprita UG', 'CUG-DDH-002', 'DDH', 500, 0, 'Programado', 0, 0, 'Bureau Veritas'],
-].map(([zona, sondaje, tipo, metros_plan, metros_ejec, estado, muestras_enviadas, muestras_resultados, laboratorio]) => ({
-  zona, sondaje: `${sondaje} (ejemplo)`, tipo, metros_plan, metros_ejec, estado, muestras_enviadas,
-  muestras_resultados, laboratorio, es_ejemplo: true,
-})) as Nueva<Perforacion>[];
 
 const costos: Nueva<Costo>[] = [
   ['Perforación diamantina (DDH)', 'Geología', 'Perforadora Andina SAC', 650000, 600000, 420000],
@@ -78,7 +60,6 @@ const riesgos: Nueva<Registro>[] = [
 
 export const DATOS_EJEMPLO: { [K in TablaConEjemplo]: Nueva<Tablas[K]>[] } = {
   entregables,
-  perforaciones,
   costos,
   riesgos,
 };

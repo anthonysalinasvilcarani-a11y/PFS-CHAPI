@@ -7,7 +7,7 @@ const MENU = [
   { a: '/', t: 'Resumen', corto: 'Resumen', I: IcoResumen },
   { a: '/cronograma', t: 'Cronograma', corto: 'Cronograma', I: IcoCronograma },
   { a: '/entregables', t: 'Entregables', corto: 'Entregables', I: IcoEntregables },
-  { a: '/perforaciones', t: 'Perforaciones', corto: 'Sondajes', I: IcoPerforacion },
+  { a: '/perforaciones', t: 'Perforaciones', corto: 'Perforación', I: IcoPerforacion },
   { a: '/costos', t: 'Costos', corto: 'Costos', I: IcoCostos },
   { a: '/riesgos', t: 'Riesgos y RFIs', corto: 'Riesgos', I: IcoRiesgos },
 ];

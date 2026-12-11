@@ -1,5 +1,5 @@
-import { ESPECIALIDADES, NIVELES, ZONAS } from '../config/catalogos';
-import type { ConfigProyecto, Costo, Entregable, Perforacion, Registro } from '../types/models';
+import { ESPECIALIDADES, NIVELES } from '../config/catalogos';
+import type { ConfigProyecto, Costo, Entregable, Registro } from '../types/models';
 
 const DIA = 86400000;
 /** 'AAAA-MM-DD' → milisegundos UTC (o null). */
@@ -88,23 +88,6 @@ export function entregableVencido(e: Entregable, hoyISO: string): boolean {
 }
 
 // ------------------------------- Perforaciones -------------------------------
-
-export function metrosPorZona(ps: Perforacion[]) {
-  return ZONAS.map((zona) => {
-    const g = ps.filter((p) => p.zona === zona);
-    const plan = g.reduce((s, p) => s + (p.metros_plan || 0), 0);
-    const ejec = g.reduce((s, p) => s + (p.metros_ejec || 0), 0);
-    return { zona, plan, ejec, pct: pct(ejec, plan), sondajes: g.length };
-  });
-}
-
-export function totalesPerforacion(ps: Perforacion[]) {
-  const plan = ps.reduce((s, p) => s + (p.metros_plan || 0), 0);
-  const ejec = ps.reduce((s, p) => s + (p.metros_ejec || 0), 0);
-  const enviadas = ps.reduce((s, p) => s + (p.muestras_enviadas || 0), 0);
-  const resultados = ps.reduce((s, p) => s + (p.muestras_resultados || 0), 0);
-  return { plan, ejec, pctMetros: pct(ejec, plan), enviadas, resultados, pendientes: enviadas - resultados, pctResultados: pct(resultados, enviadas) };
-}
 
 // ------------------------------- Costos -------------------------------
 

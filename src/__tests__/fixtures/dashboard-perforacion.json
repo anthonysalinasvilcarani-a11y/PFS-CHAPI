@@ -1,0 +1,327 @@
+{
+ "meta": {
+  "generatedAt": "2026-12-11T19:05:15.823Z",
+  "refDate": "2026-12-10"
+ },
+ "tablero": {
+  "dia": "2026-12-10",
+  "kpis": {
+   "metrosDia": 127.5,
+   "metaDia": 135,
+   "cumplimientoDiaPct": 94.4,
+   "reportaron": 8,
+   "acumulado": 18515.6,
+   "programa": 26183.9,
+   "avancePct": 70.7,
+   "metaAcumulada": 23890,
+   "cumplimientoProgramaPct": 77.5,
+   "diasProductivosPct": 73.2,
+   "activas": 7,
+   "flota": 8,
+   "rendimiento": 18.2
+  },
+  "proyectos": {
+   "lista": [
+    {
+     "key": "pampanegra",
+     "proyecto": "Pampa Negra",
+     "programado": 11136,
+     "programadoPlan": 11283.7,
+     "ejecutado": 6362.2,
+     "faltan": 4773.8,
+     "gemelos": 0,
+     "avancePct": 57.1,
+     "planIncompleto": false,
+     "sondajes": {
+      "total": 39,
+      "completado": 19,
+      "ejecucion": 1,
+      "detenido": 0,
+      "pendiente": 19
+     },
+     "tipos": [
+      {
+       "dhType": "Recurso",
+       "programado": 8016.2,
+       "programadoPlan": 8207.7,
+       "ejecutado": 4454.5,
+       "faltan": 3561.8,
+       "gemelos": 0,
+       "avancePct": 55.6,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 28,
+        "completado": 14,
+        "ejecucion": 0,
+        "detenido": 0,
+        "pendiente": 14
+       }
+      },
+      {
+       "dhType": "Geometalúrgico",
+       "programado": 2129.5,
+       "programadoPlan": 2096,
+       "ejecutado": 917.5,
+       "faltan": 1212,
+       "gemelos": 0,
+       "avancePct": 43.1,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 7,
+        "completado": 2,
+        "ejecucion": 0,
+        "detenido": 0,
+        "pendiente": 5
+       }
+      },
+      {
+       "dhType": "Hidrogeológico",
+       "programado": 990.3,
+       "programadoPlan": 980,
+       "ejecutado": 990.3,
+       "faltan": 0,
+       "gemelos": 0,
+       "avancePct": 100,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 4,
+        "completado": 3,
+        "ejecucion": 1,
+        "detenido": 0,
+        "pendiente": 0
+       }
+      }
+     ]
+    },
+    {
+     "key": "cuprita-atahualpa",
+     "proyecto": "Cuprita-Atahualpa",
+     "programado": 9229.1,
+     "programadoPlan": 9165.3,
+     "ejecutado": 8943.1,
+     "faltan": 286.1,
+     "gemelos": 338.4,
+     "avancePct": 96.9,
+     "planIncompleto": false,
+     "sondajes": {
+      "total": 55,
+      "completado": 51,
+      "ejecucion": 3,
+      "detenido": 0,
+      "pendiente": 1
+     },
+     "tipos": [
+      {
+       "dhType": "Recurso",
+       "programado": 6868.7,
+       "programadoPlan": 6861.3,
+       "ejecutado": 6868.7,
+       "faltan": 0,
+       "gemelos": 0,
+       "avancePct": 100,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 44,
+        "completado": 44,
+        "ejecucion": 0,
+        "detenido": 0,
+        "pendiente": 0
+       }
+      },
+      {
+       "dhType": "Geometalúrgico",
+       "programado": 2360.4,
+       "programadoPlan": 2304,
+       "ejecutado": 2074.4,
+       "faltan": 286.1,
+       "gemelos": 338.4,
+       "avancePct": 87.9,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 11,
+        "completado": 7,
+        "ejecucion": 3,
+        "detenido": 0,
+        "pendiente": 1
+       }
+      }
+     ]
+    },
+    {
+     "key": "candelaria",
+     "proyecto": "Candelaria",
+     "programado": 5730.7,
+     "programadoPlan": 5735,
+     "ejecutado": 2872,
+     "faltan": 2858.7,
+     "gemelos": 0,
+     "avancePct": 50.1,
+     "planIncompleto": false,
+     "sondajes": {
+      "total": 25,
+      "completado": 10,
+      "ejecucion": 3,
+      "detenido": 0,
+      "pendiente": 12
+     },
+     "tipos": [
+      {
+       "dhType": "Recurso",
+       "programado": 5230.7,
+       "programadoPlan": 5235,
+       "ejecutado": 2872,
+       "faltan": 2358.7,
+       "gemelos": 0,
+       "avancePct": 54.9,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 23,
+        "completado": 10,
+        "ejecucion": 3,
+        "detenido": 0,
+        "pendiente": 10
+       }
+      },
+      {
+       "dhType": "Hidrogeológico",
+       "programado": 500,
+       "programadoPlan": 500,
+       "ejecutado": 0,
+       "faltan": 500,
+       "gemelos": 0,
+       "avancePct": 0,
+       "planIncompleto": false,
+       "sondajes": {
+        "total": 2,
+        "completado": 0,
+        "ejecucion": 0,
+        "detenido": 0,
+        "pendiente": 2
+       }
+      }
+     ]
+    }
+   ],
+   "totales": {
+    "programado": 26095.8,
+    "programadoPlan": 26183.9,
+    "ejecutado": 18177.2,
+    "faltan": 7918.5,
+    "gemelos": 338.4,
+    "avancePct": 69.7,
+    "planIncompleto": false,
+    "sondajes": {
+     "total": 119,
+     "completado": 80,
+     "ejecucion": 7,
+     "detenido": 0,
+     "pendiente": 32
+    }
+   }
+  },
+  "maquinas": [
+   {
+    "maquina": "CS1000",
+    "empresa": "Geodesia",
+    "estado": "perforando",
+    "ddhid": "PN26DD-020",
+    "dhType": "Hidrogeológico",
+    "proyecto": "Pampa Negra",
+    "motivo": "Night: Water Shortage",
+    "total": 6.6,
+    "meta": 15
+   },
+   {
+    "maquina": "DE710-03",
+    "empresa": "Explodrilling",
+    "estado": "perforando",
+    "ddhid": "CA26DD-011",
+    "dhType": "Recurso",
+    "proyecto": "Candelaria",
+    "motivo": null,
+    "total": 23.9,
+    "meta": 20
+   },
+   {
+    "maquina": "DE710-11",
+    "empresa": "Explodrilling",
+    "estado": "perforando",
+    "ddhid": "CA26DD-013",
+    "dhType": "Recurso",
+    "proyecto": "Candelaria",
+    "motivo": null,
+    "total": 49.8,
+    "meta": 20
+   },
+   {
+    "maquina": "DE712-39",
+    "empresa": "Explodrilling",
+    "estado": "perforando",
+    "ddhid": "CH26DD-040",
+    "dhType": "Geometalúrgico",
+    "proyecto": "Cuprita-Atahualpa",
+    "motivo": "Night: Machine Maintenance",
+    "total": 15,
+    "meta": 15
+   },
+   {
+    "maquina": "DELTA 150",
+    "empresa": "Geodesia",
+    "estado": "perforando",
+    "ddhid": "CH26DD-037",
+    "dhType": "Geometalúrgico",
+    "proyecto": "Cuprita-Atahualpa",
+    "motivo": "Day: Standardization · Night: Water Shortage",
+    "total": 8,
+    "meta": 15
+   },
+   {
+    "maquina": "HCR-8",
+    "empresa": "Geodesia",
+    "estado": "perforando",
+    "ddhid": "CH26DD-039",
+    "dhType": "Geometalúrgico",
+    "proyecto": "Cuprita-Atahualpa",
+    "motivo": "Day: Re-drilling · Night: Water Shortage",
+    "total": 11.2,
+    "meta": 15
+   },
+   {
+    "maquina": "TM-1400",
+    "empresa": "Geodesia",
+    "estado": "perforando",
+    "ddhid": "CA26DD-012",
+    "dhType": "Recurso",
+    "proyecto": "Candelaria",
+    "motivo": "Stuck Pipe",
+    "total": 13,
+    "meta": 20
+   },
+   {
+    "maquina": "N18A",
+    "empresa": "Geodesia",
+    "estado": "mantenimiento",
+    "ddhid": "CH26DD-038B",
+    "dhType": "Geometalúrgico",
+    "proyecto": "Cuprita-Atahualpa",
+    "motivo": "Machine Maintenance",
+    "total": 0,
+    "meta": 15
+   }
+  ]
+ },
+ "alertas": [
+  {
+   "tipo": "programa",
+   "severidad": "media",
+   "titulo": "Cuprita-Atahualpa: programa retrasado (56 % de cumplimiento)",
+   "detalle": "873.4 m ejecutados de 1,560 m programados en el periodo"
+  },
+  {
+   "tipo": "programa",
+   "severidad": "media",
+   "titulo": "Pampa Negra: programa retrasado (66.7 % de cumplimiento)",
+   "detalle": "300.3 m ejecutados de 450 m programados en el periodo"
+  }
+ ]
+}

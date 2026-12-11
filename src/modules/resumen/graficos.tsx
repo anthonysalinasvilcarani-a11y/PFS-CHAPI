@@ -2,7 +2,7 @@ import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import type { PuntoCurvaS } from '../../lib/calculos';
-import { fmtFecha, fmtNum, fmtPct } from '../../lib/formato';
+import { fmtFecha, fmtPct } from '../../lib/formato';
 
 // Paleta validada (slots 1 y 2 de la paleta categórica de referencia)
 export const COLOR_REAL = '#B46B52'; // cobre Quilla
@@ -42,21 +42,6 @@ export function GraficoCurvaS({ datos, hoy }: { datos: PuntoCurvaS[]; hoy: strin
         <Line type="monotone" dataKey="planificado" name="Planificado" stroke={COLOR_PLAN} strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={{ r: 4 }} />
         <Line type="monotone" dataKey="real" name="Real" stroke={COLOR_REAL} strokeWidth={2} dot={false} activeDot={{ r: 4 }} connectNulls={false} />
       </LineChart>
-    </ResponsiveContainer>
-  );
-}
-
-export function GraficoMetrosZona({ datos }: { datos: { zona: string; plan: number; ejec: number }[] }) {
-  return (
-    <ResponsiveContainer width="100%" height={280}>
-      <BarChart data={datos} margin={{ left: -4, right: 8, top: 8 }} barGap={2} barCategoryGap="28%">
-        <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="zona" tick={EJE} axisLine={{ stroke: GRID }} tickLine={false} interval={0} />
-        <YAxis tickFormatter={(v) => fmtNum(Number(v))} tick={EJE} axisLine={false} tickLine={false} />
-        <Tooltip formatter={(v) => `${fmtNum(Number(v))} m`} contentStyle={tooltipEstilo} cursor={{ fill: '#f9f0ec' }} />
-        <Bar dataKey="ejec" name="Ejecutados" fill={COLOR_REAL} radius={[4, 4, 0, 0]} maxBarSize={28} />
-        <Bar dataKey="plan" name="Planificados" fill={COLOR_PLAN} radius={[4, 4, 0, 0]} maxBarSize={28} />
-      </BarChart>
     </ResponsiveContainer>
   );
 }

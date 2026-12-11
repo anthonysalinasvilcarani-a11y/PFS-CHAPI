@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  avancePonderado, curvaS, fraccionPlanificada, fraccionReal, metrosPorZona, ms, registroVencido, totalesCostos,
+  avancePonderado, curvaS, fraccionPlanificada, fraccionReal, ms, registroVencido, totalesCostos,
 } from '../lib/calculos';
-import type { Costo, Entregable, Perforacion, Registro } from '../types/models';
+import type { Costo, Entregable, Registro } from '../types/models';
 
 const ent = (p: Partial<Entregable>): Entregable => ({
   id: 'x', es_ejemplo: false, codigo: 'C', nombre: 'n', especialidad: 'Geología', responsable: '', fecha_inicio: '2026-01-01',
@@ -41,14 +41,7 @@ describe('curva S', () => {
   });
 });
 
-describe('perforaciones y costos', () => {
-  it('agrega metros por zona', () => {
-    const p = (zona: Perforacion['zona'], plan: number, ejec: number) =>
-      ({ zona, metros_plan: plan, metros_ejec: ejec } as Perforacion);
-    const r = metrosPorZona([p('Candelaria', 100, 50), p('Candelaria', 100, 100), p('Pampa Negra', 10, 0)]);
-    expect(r.find((z) => z.zona === 'Candelaria')).toMatchObject({ plan: 200, ejec: 150, pct: 75 });
-    expect(r).toHaveLength(4);
-  });
+describe('costos y registros', () => {
   it('calcula saldo y % ejecutado', () => {
     const t = totalesCostos([{ presupuesto_usd: 1000, comprometido_usd: 800, ejecutado_usd: 250 } as Costo]);
     expect(t).toMatchObject({ saldo: 750, disponible: 200, pctEjecutado: 25 });

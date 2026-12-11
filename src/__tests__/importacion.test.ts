@@ -4,7 +4,6 @@ import { parsearFecha, parsearNumero, validarFila } from '../lib/campos';
 import { generarCSV, generarXLSX, leerCSV, leerXLSX, mapearEncabezados, tablaExportable } from '../lib/excel';
 import { defEntregables } from '../modules/entregables/definicion';
 import { defCostos } from '../modules/costos/definicion';
-import { defPerforaciones } from '../modules/perforaciones/definicion';
 import { defRiesgos } from '../modules/riesgos/definicion';
 import { DATOS_EJEMPLO } from '../data/ejemplo';
 import { CRONOGRAMA_INICIAL, ESTADO_AREAS_INICIAL } from '../data/cronogramaInicial';
@@ -50,13 +49,13 @@ describe('parseo', () => {
 });
 
 const defs = {
-  entregables: defEntregables, perforaciones: defPerforaciones, costos: defCostos, riesgos: defRiesgos,
+  entregables: defEntregables, costos: defCostos, riesgos: defRiesgos,
   cronograma: defCronograma, estado_areas: defEstadoAreas,
 } as const;
 const DATOS = { ...DATOS_EJEMPLO, cronograma: CRONOGRAMA_INICIAL, estado_areas: ESTADO_AREAS_INICIAL };
 
 describe('round-trip exportar → importar', () => {
-  for (const [nombre, def] of Object.entries(defs) as [NombreTabla, ModuloDef<NombreTabla>][]) {
+  for (const [nombre, def] of Object.entries(defs) as [keyof typeof DATOS, ModuloDef<NombreTabla>][]) {
     const filas = DATOS[nombre].map((d, i) => ({ ...d, id: String(i) })) as Tablas[NombreTabla][];
     const reimportar = (crudas: Record<string, unknown>[]) =>
       mapearEncabezados(def, crudas).filas.map(({ valores, esEjemplo }) => validarFila(def, valores, esEjemplo));

@@ -77,3 +77,15 @@ y carga las 46 actividades/hitos y 8 notas de la lámina. Se puede ejecutar de n
 % Avance, Orden en el área y **Depende de** (códigos de las predecesoras separados por coma, p. ej. `GEO-03, CSX-02`).
 
 Si cambias `src/data/cronogramaInicial.ts`, regenera el SQL con `node scripts/generar-sql-cronograma.mjs`.
+
+## Perforaciones (en vivo)
+
+La pestaña **Perforaciones** y su parte del **Resumen** ya no se digitan: leen en vivo el
+*MPC Surface Drilling Report* (https://dashboard-gerencial-ten.vercel.app/). Muestran, por zona y por tipo
+(**Recursos**, **Geometalúrgicos** e **Hidrogeológicos / piezómetros**): perforaciones completadas / total,
+% de avance en metros y máquinas perforando. Se actualiza al abrir la página y cada 10 minutos.
+
+- Ese dashboard no permite lectura directa desde otro sitio, así que la app la pide a `/api/perforacion`,
+  que `vercel.json` redirige a `…/api/dashboard?periodo=30d` (en desarrollo lo hace `vite.config.ts`).
+- Si la fuente no responde, se muestran los últimos datos guardados en el navegador.
+- La tabla antigua `perforaciones` de Supabase (por sondaje) ya no se usa.

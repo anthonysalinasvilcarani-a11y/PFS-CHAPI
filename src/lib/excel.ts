@@ -71,6 +71,17 @@ export async function exportar<K extends NombreTabla>(def: ModuloDef<K>, filas: 
   }
 }
 
+/** Exporta una tabla libre (encabezados + filas) a Excel o CSV. */
+export async function exportarTabla(archivo: string, hoja: string, encabezados: string[], datos: Celda[][], formato: 'xlsx' | 'csv') {
+  const nombre = `${archivo}_${sello()}.${formato}`;
+  if (formato === 'csv') {
+    descargar(new Blob([generarCSV(encabezados, datos)], { type: 'text/csv;charset=utf-8' }), nombre);
+  } else {
+    const buf = await generarXLSX(hoja, encabezados, datos);
+    descargar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nombre);
+  }
+}
+
 /** Plantilla vacía con los encabezados esperados y una fila guía. */
 export async function descargarPlantilla<K extends NombreTabla>(def: ModuloDef<K>) {
   const encabezados = def.campos.map((c) => c.etiqueta);

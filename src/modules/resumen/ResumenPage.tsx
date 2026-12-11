@@ -5,13 +5,16 @@ import { useConfig } from '../../hooks/useConfig';
 import { Aviso, Barra, Encabezado } from '../../components/ui';
 import { IcoAlerta, IcoFlecha } from '../../components/iconos';
 import {
-  avancePlanificadoPonderado, avancePonderado, avancePorEspecialidad, curvaS, entregableVencido, metrosPorZona,
-  ms, registroAbierto, registroVencido, resumenRegistros, totalesCostos, totalesPerforacion,
+  avancePlanificadoPonderado, avancePonderado, avancePorEspecialidad, curvaS, entregableVencido,
+  ms, registroAbierto, registroVencido, resumenRegistros, totalesCostos,
 } from '../../lib/calculos';
 import { fmtFecha, fmtNum, fmtPct, fmtUSDCompacto, hoyISO } from '../../lib/formato';
 import { actividadAtrasada, proximosHitos } from '../cronograma/escala';
 import { TABLA_FALTANTE } from '../../data/repo';
-import { GraficoCurvaS, GraficoEspecialidad, GraficoMetrosZona, COLOR_PLAN, COLOR_REAL } from './graficos';
+import { GraficoCurvaS, GraficoEspecialidad, COLOR_PLAN, COLOR_REAL } from './graficos';
+import { usePerforacionEnVivo } from '../../hooks/usePerforacionEnVivo';
+import { TIPOS_PERFORACION } from '../../lib/perforacionEnVivo';
+import { GraficoAvanceZonaTipo, LeyendaTipos, MarcaTipo } from '../perforaciones/componentes';
 
 function Panel({ titulo, sobretitulo, children, enlace, className = '' }: {
   titulo: string; sobretitulo?: string; children: ReactNode; enlace?: string; className?: string;
@@ -52,7 +55,8 @@ function Leyenda() {
 
 export default function ResumenPage() {
   const ent = useTabla('entregables');
-  const per = useTabla('perforaciones');
+  const perf = usePerforacionEnVivo();
+  const p = perf.datos;
   const cos = useTabla('costos');
   const rie = useTabla('riesgos');
   const cro = useTabla('cronograma');
@@ -70,9 +74,6 @@ export default function ResumenPage() {
       porEsp: avancePorEspecialidad(e).filter((x) => x.n > 0),
       curva: curvaS(e, cfg, hoy),
       entVencidos: e.filter((x) => entregableVencido(x, hoy)),
-      perf: totalesPerforacion(per.filas),
-      suspendidos: per.filas.filter((p) => p.estado === 'Suspendido'),
-      zonas: metrosPorZona(per.filas),
       costos: totalesCostos(cos.filas),
       sobrecosto: cos.filas.filter((c) => c.ejecutado_usd > c.presupuesto_usd),
       reg: resumenRegistros(rie.filas, hoy),
@@ -80,14 +81,14 @@ export default function ResumenPage() {
       regVencidos: rie.filas.filter((r) => registroVencido(r, hoy)),
       hitos: proximosHitos(cro.filas, hoy, 5),
       croAtrasadas: cro.filas.filter((a) => actividadAtrasada(a, hoy)),
-      hayEjemplo: [e, per.filas, cos.filas, rie.filas].some((x) => x.some((f) => f.es_ejemplo)),
-      vacio: [e, per.filas, cos.filas, rie.filas].every((x) => !x.length),
+      hayEjemplo: [e, cos.filas, rie.filas].some((x) => x.some((f) => f.es_ejemplo)),
+      vacio: [e, cos.filas, rie.filas].every((x) => !x.length),
     };
-  }, [ent.filas, per.filas, cos.filas, rie.filas, cro.filas, cfg, hoy]);
+  }, [ent.filas, cos.filas, rie.filas, cro.filas, cfg, hoy]);
 
-  const cargando = ent.cargando || per.cargando || cos.cargando || rie.cargando;
+  const cargando = ent.cargando || cos.cargando || rie.cargando;
   // Si falta la tabla del cronograma en Supabase, el aviso se muestra solo en la página Cronograma.
-  const errores = [ent.error, per.error, cos.error, rie.error, cro.error].filter((e) => e && !e.includes(TABLA_FALTANTE)) as string[];
+  const errores = [ent.error, cos.error, rie.error, cro.error].filter((e) => e && !e.includes(TABLA_FALTANTE)) as string[];
   const desvio = d.avance - d.plan;
 
   const alertas: { texto: ReactNode; detalle: string; a: string; grave: boolean }[] = [
@@ -96,8 +97,11 @@ export default function ResumenPage() {
     ...(d.croAtrasadas.length ? [{ texto: <><strong>{d.croAtrasadas.length}</strong> actividad(es) del cronograma atrasada(s)</>, detalle: d.croAtrasadas.slice(0, 2).map((a) => `${a.area}: ${a.actividad}`).join(' · '), a: '/cronograma', grave: true }] : []),
     ...(d.regVencidos.length ? [{ texto: <><strong>{d.regVencidos.length}</strong> riesgo(s)/RFI(s)/acuerdo(s) vencido(s)</>, detalle: 'Fecha límite pasada y no cerrados', a: '/riesgos', grave: true }] : []),
     ...(d.sobrecosto.length ? [{ texto: <><strong>{d.sobrecosto.length}</strong> partida(s) sobre presupuesto</>, detalle: d.sobrecosto.slice(0, 2).map((c) => c.partida).join(' · '), a: '/costos', grave: true }] : []),
-    ...(d.suspendidos.length ? [{ texto: <><strong>{d.suspendidos.length}</strong> sondaje(s) suspendido(s)</>, detalle: d.suspendidos.map((p) => p.sondaje).join(' · '), a: '/perforaciones', grave: false }] : []),
-    ...(d.perf.pendientes > 0 ? [{ texto: <><strong>{fmtNum(d.perf.pendientes)}</strong> muestras esperando resultados</>, detalle: 'Enviadas a laboratorio sin resultados', a: '/perforaciones', grave: false }] : []),
+    ...(p && p.maquinas.perforando < p.maquinas.total ? [{
+      texto: <><strong>{p.maquinas.total - p.maquinas.perforando}</strong> máquina(s) de perforación sin perforar</>,
+      detalle: p.maquinas.lista.filter((m) => !m.perforando).map((m) => `${m.maquina}: ${m.motivo || m.estado}`).join(' · '), a: '/perforaciones', grave: false,
+    }] : []),
+    ...(p?.alertas ?? []).map((a) => ({ texto: <>Perforación · {a.titulo}</>, detalle: a.detalle, a: '/perforaciones', grave: false })),
   ];
 
   return (
@@ -123,8 +127,10 @@ export default function ResumenPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <DatoBanda a="/perforaciones" titulo="Metros perforados" valor={`${fmtNum(d.perf.ejec)} m`} pct={d.perf.pctMetros}
-              detalle={`de ${fmtNum(d.perf.plan)} m planificados · ${fmtPct(d.perf.pctMetros)}`} />
+            <DatoBanda a="/perforaciones" titulo="Perforación" valor={p ? fmtPct(p.totales.pctMetros) : '—'} pct={p?.totales.pctMetros}
+              detalle={p
+                ? `${fmtNum(p.totales.metrosEjec)} de ${fmtNum(p.totales.metrosPlan)} m · ${p.totales.completadas} de ${p.totales.total} perforaciones · ${p.maquinas.perforando}/${p.maquinas.total} máquinas`
+                : perf.cargando ? 'Leyendo el dashboard de perforación…' : 'Dashboard de perforación no disponible'} />
             <DatoBanda a="/costos" titulo="Costo ejecutado" valor={fmtUSDCompacto(d.costos.ejecutado)} pct={d.costos.pctEjecutado}
               detalle={`de ${fmtUSDCompacto(d.costos.presupuesto)} · comprometido ${fmtPct(d.costos.pctComprometido)}`} />
             <DatoBanda a="/riesgos" titulo="Riesgos abiertos" valor={d.reg.riesgosAbiertos} alerta={d.reg.riesgosPorNivel.Alto > 0}
@@ -213,26 +219,36 @@ export default function ResumenPage() {
             </tbody>
           </table>
         </Panel>
-        <Panel sobretitulo="Perforaciones" titulo="Metros por zona – planificados vs ejecutados" enlace="/perforaciones">
-          <div className="mb-2"><Leyenda /></div>
-          <GraficoMetrosZona datos={d.zonas} />
-          <table className="mt-4 w-full text-sm">
-            <thead><tr className="border-b border-linea font-mono text-[11px] uppercase tracking-wider text-gris">
-              <th className="py-2 text-left font-normal">Zona</th><th className="py-2 text-right font-normal">Sondajes</th>
-              <th className="py-2 text-right font-normal">Plan (m)</th><th className="py-2 text-right font-normal">Ejec. (m)</th><th className="py-2 text-right font-normal">%</th>
-            </tr></thead>
-            <tbody>
-              {d.zonas.map((z) => (
-                <tr key={z.zona} className="border-b border-linea/60 last:border-0">
-                  <td className="py-2 text-navy-800">{z.zona}</td>
-                  <td className="py-2 text-right tabular-nums">{z.sondajes}</td>
-                  <td className="py-2 text-right tabular-nums">{fmtNum(z.plan)}</td>
-                  <td className="py-2 text-right tabular-nums">{fmtNum(z.ejec)}</td>
-                  <td className="py-2 text-right font-medium tabular-nums">{fmtPct(z.pct)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <Panel sobretitulo="Perforaciones · en vivo" titulo="Avance por zona y tipo" enlace="/perforaciones">
+          {p ? (
+            <>
+              <div className="mb-2"><LeyendaTipos /></div>
+              <GraficoAvanceZonaTipo d={p} />
+              <table className="mt-4 w-full text-sm">
+                <thead><tr className="border-b border-linea font-mono text-[11px] uppercase tracking-wider text-gris">
+                  <th className="py-2 text-left font-normal">Zona</th>
+                  {TIPOS_PERFORACION.map((t) => (
+                    <th key={t} className="py-2 text-right font-normal"><span className="inline-flex items-center gap-1"><MarcaTipo tipo={t} /><span className="hidden sm:inline">{t.slice(0, 5)}.</span></span></th>
+                  ))}
+                  <th className="py-2 text-right font-normal">Total</th>
+                </tr></thead>
+                <tbody>
+                  {[...p.zonas, { ...p.totales, zona: 'Total', porTipo: p.porTipo }].map((z) => (
+                    <tr key={z.zona} className={`border-b border-linea/60 last:border-0 ${z.zona === 'Total' ? 'font-semibold' : ''}`}>
+                      <td className="py-2 text-navy-800">{z.zona}</td>
+                      {TIPOS_PERFORACION.map((t) => (
+                        <td key={t} className="py-2 text-right tabular-nums">
+                          {z.porTipo[t] ? <>{z.porTipo[t]!.completadas}/{z.porTipo[t]!.total}<span className="block text-xs font-normal text-gris">{fmtPct(z.porTipo[t]!.pctMetros)}</span></> : <span className="text-gray-300">—</span>}
+                        </td>
+                      ))}
+                      <td className="py-2 text-right font-medium tabular-nums">{z.completadas}/{z.total}<span className="block text-xs font-normal text-gris">{fmtPct(z.pctMetros)}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-gris">Perforaciones completadas / total y % de avance en metros. Fuente: MPC Surface Drilling Report{p.corte ? `, reporte del ${fmtFecha(p.corte)}` : ''}{perf.desdeRespaldo ? ' (últimos datos guardados)' : ''}.</p>
+            </>
+          ) : <p className="text-sm text-gris">{perf.cargando ? 'Leyendo el dashboard de perforación…' : perf.error}</p>}
         </Panel>
       </div>
     </div>
