@@ -11,7 +11,7 @@ export const defCostos: ModuloDef<'costos'> = {
   archivo: 'costos_pfs_chapi',
   campos: [
     { key: 'partida', etiqueta: 'Partida', tipo: 'texto', requerido: true, principal: true, ancho: true },
-    { key: 'etapa', etiqueta: 'Etapa', tipo: 'opcion', opciones: ['PFS', 'FS'], requerido: true },
+    { key: 'etapa', etiqueta: 'Etapa', tipo: 'opcion', opciones: ['PEA', 'CONCEPTUAL', 'PFS', 'FS', 'DETALLE'], requerido: true },
     { key: 'especialidad', etiqueta: 'Especialidad', tipo: 'opcion', opciones: ESPECIALIDADES, requerido: true },
     { key: 'centro_costo', etiqueta: 'Centro de costo', tipo: 'texto', placeholder: '707203' },
     { key: 'centro_costo_nombre', etiqueta: 'Nombre del centro de costo', tipo: 'texto', placeholder: 'Geotech Gaps' },

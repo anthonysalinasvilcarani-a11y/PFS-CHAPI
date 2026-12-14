@@ -57,6 +57,10 @@ Todas las filas de ejemplo tienen `es_ejemplo = true`, el prefijo **[EJEMPLO]** 
 2. Elige el mes (por defecto, el primer mes cerrado sin real), escribe el real de cada partida (vacío = 0) o usa **Copiar plan del mes**, y guarda.
 3. El aviso amarillo indica los meses cerrados que faltan registrar.
 
+El **cuadro resumen por etapa** (PEA, Conceptual, PFS, FS, Detail y Total) replica las filas 1–7 de la hoja PPTO con sus mismas fórmulas, incluidas sus omisiones (PFS sin "Otros" en Total y años; Total por año con +V2 en lugar de +V23). Las celdas donde la fórmula del Excel no suma todas las partidas llevan un asterisco y, al pasar el cursor, muestran la suma completa.
+
+Si tu base ya tenía PFS y FS cargados, ejecuta `supabase/migracion_costos_etapas.sql` para agregar PEA, Conceptual y Detail.
+
 Para cargar el presupuesto en Supabase, ejecuta una vez `supabase/migracion_costos_capex.sql` en el SQL Editor (borra los datos de ejemplo y carga las 33 partidas; se puede volver a ejecutar sin duplicar ni borrar el real registrado).
 
 ## Estructura

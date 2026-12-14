@@ -1,6 +1,6 @@
 // Control CAPEX: presupuesto base (plan) y gasto real por periodo.
 // Periodos: 'AAAA-MM' (mensual, 2026–2027) y 'AAAA' (anual, 2028 en adelante), como el Excel CHP-1311.
-import type { Costo, EtapaCosto, MontosPeriodo, Nueva } from '../types/models';
+import { ETAPAS_COSTO, type Costo, type EtapaCosto, type MontosPeriodo, type Nueva } from '../types/models';
 import { normalizar } from './formato';
 import { ESPECIALIDADES } from '../config/catalogos';
 import { pct } from './calculos';
@@ -163,7 +163,8 @@ export function leerTablaCapex(filas: Record<string, unknown>[]) {
   filas.forEach((r, i) => {
     const partida = String(r['Partida'] ?? '').trim();
     if (!partida) return;
-    const etapa = String(r['Etapa'] ?? 'PFS').trim().toUpperCase() === 'FS' ? 'FS' : 'PFS';
+    const et = String(r['Etapa'] ?? 'PFS').trim().toUpperCase();
+    const etapa = (ETAPAS_COSTO as string[]).includes(et) ? et as EtapaCosto : 'PFS';
     const pl: MontosPeriodo = {}, re: MontosPeriodo = {};
     for (const [k, v] of Object.entries(r)) {
       const m = /^(Plan|Real) (\d{4}(?:-\d{2})?)$/.exec(k.trim());
@@ -187,4 +188,62 @@ export function leerTablaCapex(filas: Record<string, unknown>[]) {
     }));
   });
   return { partidas, errores };
+}
+
+// ---------- Cuadro resumen por etapa (filas 1–7 de la hoja PPTO del Excel CHP-1311) ----------
+// Replica las fórmulas del Excel tal como están, incluidas sus omisiones:
+//  · PFS (fila 3): en Total y columnas por año la fórmula es SUM(13:14)+SUM(18:20)+SUM(23:39), que deja
+//    fuera la fila 21 "Otros"; en los meses usa SUM(18:21) y sí la incluye.
+//  · Total (fila 7): en las columnas por año suma +V2 (subtotal Conceptual) en lugar de +V23 (Estudio de
+//    Prefactibilidad) y no incluye la fila 21; la celda Total (U7) está vacía. En los meses suma todas las filas.
+
+export const NOMBRE_ETAPA: Record<EtapaCosto, string> = {
+  PEA: 'PEA', CONCEPTUAL: 'CONCEPTUAL', PFS: 'PFS', FS: 'FS', DETALLE: 'DETAIL',
+};
+
+/** Columna del cuadro: 'total', un año ('2026') o un mes ('2026-01'). */
+export type ColResumen = string;
+
+const esOtrosPFS = (c: Costo) => (c.etapa ?? 'PFS') === 'PFS' && normalizar(c.partida) === 'otros';
+const esEstudioPFS = (c: Costo) => (c.etapa ?? 'PFS') === 'PFS' && String(c.centro_costo) === '707201';
+
+/** Monto de una partida en un periodo: real si está registrado, plan si no (igual que la tabla principal). */
+export const valorPeriodo = (c: Costo, p: string) => real(c, p) ?? plan(c, p);
+
+/** Monto de una partida en una columna del cuadro (total, año o mes). */
+export function valorColumna(c: Costo, col: ColResumen): number {
+  if (esMensual(col)) return valorPeriodo(c, col);
+  const ps = periodosDe([c]);
+  return ps.filter((p) => col === 'total' || anioDe(p) === col).reduce((s, p) => s + valorPeriodo(c, p), 0);
+}
+
+const sumaCol = (fs: Costo[], col: ColResumen) => fs.reduce((s, c) => s + valorColumna(c, col), 0);
+
+export interface CeldaResumen {
+  /** Valor según la fórmula del Excel (null = celda vacía en el Excel). */
+  excel: number | null;
+  /** Suma de todas las partidas de la fila. */
+  suma: number;
+}
+
+/** Valor de una celda del cuadro resumen con la fórmula del Excel, y la suma de partidas para comparar. */
+export function celdaResumen(fs: Costo[], fila: EtapaCosto | 'TOTAL', col: ColResumen): CeldaResumen {
+  const mes = esMensual(col);
+  if (fila === 'TOTAL') {
+    const suma = sumaCol(fs, col);
+    if (mes) return { excel: suma, suma };
+    if (col === 'total') return { excel: null, suma };
+    const excel = sumaCol(fs.filter((c) => !esOtrosPFS(c) && !esEstudioPFS(c)), col) + sumaCol(deEtapa(fs, 'CONCEPTUAL'), col);
+    return { excel, suma };
+  }
+  const deFila = deEtapa(fs, fila);
+  const suma = sumaCol(deFila, col);
+  if (fila === 'PFS' && !mes) return { excel: sumaCol(deFila.filter((c) => !esOtrosPFS(c)), col), suma };
+  return { excel: suma, suma };
+}
+
+/** Columnas del cuadro como el Excel: Total, años 2026–2030 y meses de 2026–2027. */
+export function columnasResumen(fs: Costo[]): { anios: string[]; meses: string[] } {
+  const ps = periodosDe(fs);
+  return { anios: [...new Set(ps.map(anioDe))], meses: ps.filter(esMensual) };
 }

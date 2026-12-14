@@ -51,7 +51,8 @@ export interface Perforacion extends Base {
   laboratorio: string;
 }
 
-export type EtapaCosto = 'PFS' | 'FS';
+export type EtapaCosto = 'PEA' | 'CONCEPTUAL' | 'PFS' | 'FS' | 'DETALLE';
+export const ETAPAS_COSTO: EtapaCosto[] = ['PEA', 'CONCEPTUAL', 'PFS', 'FS', 'DETALLE'];
 
 /** Montos por periodo: 'AAAA-MM' (2026–2027, mensual) o 'AAAA' (2028 en adelante, anual). */
 export type MontosPeriodo = Record<string, number>;

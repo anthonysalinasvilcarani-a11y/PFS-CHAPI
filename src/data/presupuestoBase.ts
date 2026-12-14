@@ -1,5 +1,5 @@
-// Presupuesto base CHP-1311-PM-REG-001 Rv00 (09/12/2026), hoja PPTO: etapas PFS y FS.
-// Plan mensual 2026–2027 y anual 2028–2030 tal como el Excel; real = "Actuals" ene–oct 2026 (solo PFS).
+// Presupuesto base CHP-1311-PM-REG-001 Rv00 (09/12/2026), hoja PPTO: etapas PEA, Conceptual, PFS, FS e Ingeniería de detalle.
+// Plan mensual 2026–2027 y anual 2028–2030 tal como el Excel; real = "Actuals" ene–oct 2026 (PEA, Conceptual y PFS).
 // Archivo generado desde el Excel; no editar a mano.
 import type { Costo, Nueva } from '../types/models';
 
@@ -911,6 +911,127 @@ export const PRESUPUESTO_BASE: Nueva<Costo>[] = [
    "2028": 120000
   },
   "real_mensual": {},
+  "es_ejemplo": false
+ },
+ {
+  "etapa": "PEA",
+  "centro_costo": "807010",
+  "centro_costo_nombre": "Gerencia de Servicios Técnicos",
+  "partida": "PEA - Stantec",
+  "especialidad": "Procesos",
+  "proveedor": "",
+  "presupuesto_usd": 500705.77,
+  "comprometido_usd": 0,
+  "ejecutado_usd": 420859.37,
+  "plan_mensual": {
+   "2026-02": 9425.0,
+   "2026-03": 31380.97,
+   "2026-04": 58660.38,
+   "2026-05": 82968.13,
+   "2026-06": 76923.42,
+   "2026-07": 107576.49,
+   "2026-08": 28393.41,
+   "2026-09": 14034.96,
+   "2026-10": 11496.61,
+   "2026-11": 22846.4,
+   "2026-12": 28500.0,
+   "2027-01": 28500.0
+  },
+  "real_mensual": {
+   "2026-01": 0.0,
+   "2026-02": 9425.0,
+   "2026-03": 31380.97,
+   "2026-04": 58660.38,
+   "2026-05": 82968.13,
+   "2026-06": 76923.42,
+   "2026-07": 107576.49,
+   "2026-08": 28393.41,
+   "2026-09": 14034.96,
+   "2026-10": 11496.61
+  },
+  "es_ejemplo": false
+ },
+ {
+  "etapa": "CONCEPTUAL",
+  "centro_costo": "807010",
+  "centro_costo_nombre": "Gerencia de Servicios Técnicos",
+  "partida": "Ingeniería Conceptual Ampliación Planta SX-EW 20000 TN (HLC)",
+  "especialidad": "Procesos",
+  "proveedor": "",
+  "presupuesto_usd": 49814.56,
+  "comprometido_usd": 0,
+  "ejecutado_usd": 49814.56,
+  "plan_mensual": {
+   "2026-08": 49814.56
+  },
+  "real_mensual": {
+   "2026-01": 0.0,
+   "2026-02": 0.0,
+   "2026-03": 0.0,
+   "2026-04": 0.0,
+   "2026-05": 0.0,
+   "2026-06": 0.0,
+   "2026-07": 0.0,
+   "2026-08": 49814.56,
+   "2026-09": 0.0,
+   "2026-10": 0.0
+  },
+  "es_ejemplo": false
+ },
+ {
+  "etapa": "CONCEPTUAL",
+  "centro_costo": "807010",
+  "centro_costo_nombre": "Gerencia de Servicios Técnicos",
+  "partida": "Ingeniería de Conceptual Complementaria Planta Chancado SX-EW (HLC)",
+  "especialidad": "Procesos",
+  "proveedor": "",
+  "presupuesto_usd": 59827.67,
+  "comprometido_usd": 0,
+  "ejecutado_usd": 0.0,
+  "plan_mensual": {
+   "2026-11": 23669.0,
+   "2026-12": 25000.0,
+   "2027-01": 11158.67
+  },
+  "real_mensual": {
+   "2026-01": 0.0,
+   "2026-02": 0.0,
+   "2026-03": 0.0,
+   "2026-04": 0.0,
+   "2026-05": 0.0,
+   "2026-06": 0.0,
+   "2026-07": 0.0,
+   "2026-08": 0.0,
+   "2026-09": 0.0,
+   "2026-10": 0.0
+  },
+  "es_ejemplo": false
+ },
+ {
+  "etapa": "DETALLE",
+  "centro_costo": "707201",
+  "centro_costo_nombre": "Ingenieria de detalle",
+  "partida": "Detailed Engineering",
+  "especialidad": "Procesos",
+  "proveedor": "",
+  "presupuesto_usd": 2500000.0,
+  "comprometido_usd": 0,
+  "ejecutado_usd": 0.0,
+  "plan_mensual": {
+   "2030": 2500000.0
+  },
+  "real_mensual": {
+   "2026-01": 0.0,
+   "2026-02": 0.0,
+   "2026-03": 0.0,
+   "2026-04": 0.0,
+   "2026-05": 0.0,
+   "2026-06": 0.0,
+   "2026-07": 0.0,
+   "2026-08": 0.0,
+   "2026-09": 0.0,
+   "2026-10": 0.0
+  },
   "es_ejemplo": false
  }
 ];

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- PFS Chapi 30 KTPA · Migración: COSTOS · Control CAPEX
--- Presupuesto base CHP-1311-PM-REG-001 Rv00 (09/12/2026): 33 partidas (PFS y FS),
+-- Presupuesto base CHP-1311-PM-REG-001 Rv00 (09/12/2026): 37 partidas (PEA, Conceptual, PFS, FS y Detail),
 -- plan mensual 2026–2027, anual 2028–2030 y real ene–oct 2026.
 --
 -- Ejecutar en Supabase → SQL Editor → New query → Run. Hace en un solo paso:
@@ -16,9 +16,9 @@ alter table public.costos add column if not exists centro_costo text not null de
 alter table public.costos add column if not exists centro_costo_nombre text not null default '';
 alter table public.costos add column if not exists plan_mensual jsonb not null default '{}'::jsonb;
 alter table public.costos add column if not exists real_mensual jsonb not null default '{}'::jsonb;
-do $$ begin
-  alter table public.costos add constraint costos_etapa_check check (etapa in ('PFS','FS'));
-exception when duplicate_object then null; end $$;
+alter table public.costos drop constraint if exists costos_etapa_check;
+alter table public.costos add constraint costos_etapa_check
+  check (etapa in ('PEA','CONCEPTUAL','PFS','FS','DETALLE'));
 
 begin;
 
@@ -63,7 +63,11 @@ select v.* from (values
   ('Piezometers Installation North Hub GEODESIA - CS+CV', 'Hidrogeología', '', 160000, 0, 0, 'FS', '707204', 'Hydrogeological Gaps', '{"2028":160000}'::jsonb, '{}'::jsonb),
   ('Piezometer Supervision North Hub HYDROGEO', 'Hidrogeología', '', 150000, 0, 0, 'FS', '707204', 'Hydrogeological Gaps', '{"2028":150000}'::jsonb, '{}'::jsonb),
   ('Integrated Hydrogeological Model Hub TBD - AMPHOS', 'Hidrogeología', '', 140000, 0, 0, 'FS', '707204', 'Hydrogeological Gaps', '{"2028":140000}'::jsonb, '{}'::jsonb),
-  ('Geometallurgical Testing - 24 Column Tests', 'Metalurgia', '', 120000, 0, 0, 'FS', '707206', 'Metallurgical Gaps', '{"2028":120000}'::jsonb, '{}'::jsonb)
+  ('Geometallurgical Testing - 24 Column Tests', 'Metalurgia', '', 120000, 0, 0, 'FS', '707206', 'Metallurgical Gaps', '{"2028":120000}'::jsonb, '{}'::jsonb),
+  ('PEA - Stantec', 'Procesos', '', 500705.77, 0, 420859.37, 'PEA', '807010', 'Gerencia de Servicios Técnicos', '{"2026-02":9425,"2026-03":31380.97,"2026-04":58660.38,"2026-05":82968.13,"2026-06":76923.42,"2026-07":107576.49,"2026-08":28393.41,"2026-09":14034.96,"2026-10":11496.61,"2026-11":22846.4,"2026-12":28500,"2027-01":28500}'::jsonb, '{"2026-01":0,"2026-02":9425,"2026-03":31380.97,"2026-04":58660.38,"2026-05":82968.13,"2026-06":76923.42,"2026-07":107576.49,"2026-08":28393.41,"2026-09":14034.96,"2026-10":11496.61}'::jsonb),
+  ('Ingeniería Conceptual Ampliación Planta SX-EW 20000 TN (HLC)', 'Procesos', '', 49814.56, 0, 49814.56, 'CONCEPTUAL', '807010', 'Gerencia de Servicios Técnicos', '{"2026-08":49814.56}'::jsonb, '{"2026-01":0,"2026-02":0,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":0,"2026-07":0,"2026-08":49814.56,"2026-09":0,"2026-10":0}'::jsonb),
+  ('Ingeniería de Conceptual Complementaria Planta Chancado SX-EW (HLC)', 'Procesos', '', 59827.67, 0, 0, 'CONCEPTUAL', '807010', 'Gerencia de Servicios Técnicos', '{"2026-11":23669,"2026-12":25000,"2027-01":11158.67}'::jsonb, '{"2026-01":0,"2026-02":0,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":0,"2026-07":0,"2026-08":0,"2026-09":0,"2026-10":0}'::jsonb),
+  ('Detailed Engineering', 'Procesos', '', 2500000, 0, 0, 'DETALLE', '707201', 'Ingenieria de detalle', '{"2030":2500000}'::jsonb, '{"2026-01":0,"2026-02":0,"2026-03":0,"2026-04":0,"2026-05":0,"2026-06":0,"2026-07":0,"2026-08":0,"2026-09":0,"2026-10":0}'::jsonb)
 ) as v(partida, especialidad, proveedor, presupuesto_usd, comprometido_usd, ejecutado_usd,
        etapa, centro_costo, centro_costo_nombre, plan_mensual, real_mensual)
 where not exists (
@@ -73,6 +77,7 @@ where not exists (
 
 commit;
 
--- Comprobación: debe mostrar PFS 23 partidas / 8451174.68 / 694992.38 y FS 10 / 3135000.00 / 0
+-- Comprobación
 select etapa, count(*) as partidas, sum(presupuesto_usd) as presupuesto, sum(ejecutado_usd) as real
-from public.costos group by etapa order by etapa desc;
+from public.costos group by etapa
+order by array_position(array['PEA','CONCEPTUAL','PFS','FS','DETALLE'], etapa);

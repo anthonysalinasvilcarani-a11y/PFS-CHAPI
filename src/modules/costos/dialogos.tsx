@@ -14,7 +14,7 @@ const aNumero = (t: string): number | null => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-/** Registra el gasto real de un mes para todas las partidas de la etapa. */
+/** Registra el gasto real de un mes para las partidas en curso (PFS, PEA y Conceptual). */
 export function RegistrarMes({ fs, mesInicial, onGuardar, onCerrar }: {
   fs: Costo[];
   mesInicial: string;
@@ -78,7 +78,7 @@ export function RegistrarMes({ fs, mesInicial, onGuardar, onCerrar }: {
             <div className="divide-y divide-linea/60 rounded-lg border border-linea">
               {g.partidas.map((c) => (
                 <label key={c.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate" title={c.partida}>{c.partida}</span>
+                  <span className="min-w-0 flex-1 truncate" title={c.partida}>{(c.etapa ?? 'PFS') !== 'PFS' && <span className="mr-1.5 rounded bg-navy-100 px-1.5 py-0.5 text-[10px] font-semibold text-navy-800">{c.etapa}</span>}{c.partida}</span>
                   <span className="hidden w-28 text-right text-xs text-gris sm:block">plan {fmtNum(plan(c, mes))}</span>
                   <input inputMode="decimal" className="input !w-32 text-right tabular-nums" placeholder="0" aria-label={`Real ${c.partida}`}
                     value={valores[c.id] ?? ''} onChange={(e) => setValores({ ...valores, [c.id]: e.target.value })} />

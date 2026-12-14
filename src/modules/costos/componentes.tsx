@@ -1,10 +1,10 @@
 import { Fragment, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Costo } from '../../types/models';
+import { ETAPAS_COSTO, type Costo, type EtapaCosto } from '../../types/models';
 import { fmtNum, fmtPct, fmtUSD } from '../../lib/formato';
 import {
-  ANIOS_MENSUALES, MESES_CORTOS, anioDe, esMensual, mensualAnio, mesRegistrado, periodosDe, plan, porCentroCosto, real,
-  type PuntoCurvaCostos,
+  ANIOS_MENSUALES, MESES_CORTOS, NOMBRE_ETAPA, anioDe, celdaResumen, columnasResumen, deEtapa, esMensual, etiquetaPeriodo,
+  mensualAnio, mesRegistrado, periodosDe, plan, porCentroCosto, real, type PuntoCurvaCostos,
 } from '../../lib/costosCapex';
 import { COLOR_PLAN, COLOR_REAL } from '../resumen/graficos';
 
@@ -186,6 +186,80 @@ export function TablaMensual({ fs, pendientes, onPartida, aniosIniciales = ['202
       </div>
       <p className="mt-2 text-xs text-gris">
         Montos en US$. ▸ en el año abre sus 12 meses; desde 2028 los montos son anuales, como en el presupuesto base. Toca una partida para ver su detalle.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Cuadro resumen por etapa, como las filas 1–7 de la hoja PPTO del Excel. Usa las mismas fórmulas del Excel
+ * (ver celdaResumen) y se alimenta de las partidas de la tabla principal: al registrar un mes, cambia aquí también.
+ */
+export function CuadroResumenEtapas({ fs, onEtapa }: { fs: Costo[]; onEtapa: (e: EtapaCosto) => void }) {
+  const { anios, meses } = columnasResumen(fs);
+  const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
+  const etapas = ETAPAS_COSTO.filter((e) => deEtapa(fs, e).length > 0);
+  type Col = { clave: string; tipo: 'total' | 'anio' | 'mes' };
+  const cols: Col[] = [{ clave: 'total', tipo: 'total' }, ...anios.flatMap((a) => {
+    const ms = meses.filter((m) => anioDe(m) === a);
+    return [{ clave: a, tipo: 'anio' as const }, ...(abiertos.has(a) ? ms.map((m) => ({ clave: m, tipo: 'mes' as const })) : [])];
+  })];
+  const conMeses = new Set(meses.map(anioDe));
+  const hayReal = (e: EtapaCosto | 'TOTAL', m: string) => (e === 'TOTAL' ? fs : deEtapa(fs, e)).some((c) => real(c, m) != null);
+  let difiere = false;
+
+  const fila = (e: EtapaCosto | 'TOTAL') => {
+    const total = e === 'TOTAL';
+    const fondo = total ? 'bg-navy-50 font-semibold' : 'bg-white';
+    return (
+      <tr key={e} className={`border-b border-linea/60 ${fondo} ${total ? '' : 'cursor-pointer hover:bg-cobre-50'}`} onClick={total ? undefined : () => onEtapa(e)}>
+        <th scope="row" className={`sticky left-0 z-10 border-r-2 border-linea py-2 pl-2 pr-3 text-left font-semibold text-navy-800 ${fondo}`}>
+          {total ? 'Total' : NOMBRE_ETAPA[e]}
+        </th>
+        {cols.map((c) => {
+          const x = celdaResumen(fs, e, c.clave);
+          const distinto = x.excel != null && Math.abs(x.excel - x.suma) > 0.5;
+          if (distinto) difiere = true;
+          const cls = c.tipo === 'mes' ? (hayReal(e, c.clave) ? 'text-cobre-700' : 'text-gris') : c.tipo === 'total' ? 'font-semibold text-navy-800 bg-arena/70' : 'font-medium text-navy-800 bg-arena/70';
+          return (
+            <td key={c.clave} className={`px-2 py-2 text-right tabular-nums ${cls}`}
+              title={distinto ? `Fórmula del Excel. Suma de todas las partidas: ${fmtNum(x.suma, 2)}` : undefined}>
+              {x.excel == null ? '' : monto(x.excel)}{distinto && <sup className="ml-0.5 text-[9px] font-bold text-cobre-600">*</sup>}
+            </td>
+          );
+        })}
+      </tr>
+    );
+  };
+
+  const cuerpo = [...etapas.map(fila), fila('TOTAL')];
+  return (
+    <div>
+      <div className="-mx-4 overflow-x-auto sm:mx-0 sm:rounded-lg sm:border sm:border-linea">
+        <table className="w-max min-w-full border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr className="border-b border-linea bg-arena font-mono text-[10px] uppercase tracking-wider text-gris">
+              <th scope="col" className="sticky left-0 z-10 border-r-2 border-linea bg-arena px-2 py-2 text-left font-normal">Etapa</th>
+              {cols.map((c) => c.tipo === 'mes'
+                ? <th key={c.clave} scope="col" className="bg-cobre-50 px-2 py-2 text-right font-normal">{etiquetaPeriodo(c.clave)}</th>
+                : (
+                  <th key={c.clave} scope="col" className="px-2 py-2 text-right font-semibold text-navy-800">
+                    {c.tipo === 'anio' && conMeses.has(c.clave)
+                      ? <button className="font-semibold uppercase text-cobre-700 hover:underline" aria-expanded={abiertos.has(c.clave)}
+                          onClick={() => setAbiertos((s) => { const n = new Set(s); if (n.has(c.clave)) n.delete(c.clave); else n.add(c.clave); return n; })}>
+                          {abiertos.has(c.clave) ? '▾' : '▸'} {c.clave}
+                        </button>
+                      : c.tipo === 'total' ? 'Total' : c.clave}
+                  </th>
+                ))}
+            </tr>
+          </thead>
+          <tbody>{cuerpo}</tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-gris">
+        Montos en US$, con las mismas fórmulas de la hoja PPTO del Excel. Se calcula con las partidas de abajo: al registrar el gasto de un mes, cambia aquí también. ▸ abre los meses del año; toca una etapa para ver sus partidas.
+        {difiere && <> <sup className="font-bold text-cobre-600">*</sup> La fórmula del Excel no suma todas las partidas de la fila (PFS omite “Otros” en Total y años; el Total por año suma Conceptual en lugar del Estudio de Prefactibilidad). Pasa el cursor sobre la celda para ver la suma completa.</>}
       </p>
     </div>
   );

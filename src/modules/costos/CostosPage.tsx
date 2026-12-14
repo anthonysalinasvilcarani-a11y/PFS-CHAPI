@@ -9,10 +9,18 @@ import {
   conTotales, curvaSCostos, deEtapa, etiquetaPeriodo, mesDe, resumenCapex, tablaCapex,
 } from '../../lib/costosCapex';
 import { REVISION_PRESUPUESTO } from '../../data/presupuestoBase';
-import type { Costo } from '../../types/models';
+import type { Costo, EtapaCosto } from '../../types/models';
 import { defCostos } from './definicion';
-import { BarrasMensuales, CurvaSCostos, LeyendaPlanReal, TablaMensual } from './componentes';
+import { BarrasMensuales, CuadroResumenEtapas, CurvaSCostos, LeyendaPlanReal, TablaMensual } from './componentes';
 import { DetallePartida, ImportarCapex, RegistrarMes } from './dialogos';
+
+/** Etapas distintas de PFS: se muestran plegadas y no entran en los indicadores. */
+const OTRAS_ETAPAS: { etapa: EtapaCosto; titulo: string; marca: string }[] = [
+  { etapa: 'PEA', titulo: 'Etapa PEA – Evaluación económica preliminar', marca: 'Anterior' },
+  { etapa: 'CONCEPTUAL', titulo: 'Etapa Conceptual – Ingeniería conceptual', marca: 'Anterior' },
+  { etapa: 'FS', titulo: 'Etapa FS – Estudio de factibilidad', marca: 'Posterior' },
+  { etapa: 'DETALLE', titulo: 'Etapa Detail – Ingeniería de detalle', marca: 'Posterior' },
+];
 
 function Dato({ titulo, valor, detalle, pct, alerta }: { titulo: string; valor: ReactNode; detalle: ReactNode; pct?: number; alerta?: boolean }) {
   return (
@@ -30,7 +38,8 @@ export default function CostosPage() {
   const t = useTabla('costos');
   const hoy = hoyISO();
   const pfs = useMemo(() => deEtapa(t.filas, 'PFS'), [t.filas]);
-  const fsEtapa = useMemo(() => deEtapa(t.filas, 'FS'), [t.filas]);
+  // Partidas que se registran mes a mes: PFS y las etapas con gasto en curso (PEA y Conceptual).
+  const registrables = useMemo(() => t.filas.filter((c) => ['PFS', 'PEA', 'CONCEPTUAL'].includes(c.etapa ?? 'PFS')), [t.filas]);
   const r = useMemo(() => resumenCapex(pfs, hoy), [pfs, hoy]);
   const curva = useMemo(() => curvaSCostos(pfs), [pfs]);
 
@@ -39,7 +48,11 @@ export default function CostosPage() {
   const [viendo, setViendo] = useState<Costo | null>(null);
   const [editando, setEditando] = useState<Costo | 'nueva' | null>(null);
   const [borrando, setBorrando] = useState<Costo | null>(null);
-  const [verFS, setVerFS] = useState(false);
+  const [abiertas, setAbiertas] = useState<Set<EtapaCosto>>(new Set());
+  const irAEtapa = (e: EtapaCosto) => {
+    if (e !== 'PFS') setAbiertas((a) => new Set(a).add(e));
+    setTimeout(() => document.getElementById(`etapa-${e}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
   const [error, setError] = useState<string | null>(null);
 
   const exportar = async (formato: 'xlsx' | 'csv') => {
@@ -118,30 +131,44 @@ export default function CostosPage() {
         </div>
       )}
 
-      {pfs.length > 0 && (
+      {t.filas.length > 0 && (
         <section className="tarjeta min-w-0 p-4 sm:p-5">
+          <div className="sobretitulo">Cuadro resumen · hoja PPTO</div>
+          <h2 className="mb-3 text-base font-semibold text-navy-800">Presupuesto por etapa</h2>
+          <CuadroResumenEtapas fs={t.filas} onEtapa={irAEtapa} />
+        </section>
+      )}
+
+      {pfs.length > 0 && (
+        <section id="etapa-PFS" className="tarjeta min-w-0 scroll-mt-20 p-4 sm:p-5">
           <div className="sobretitulo">Presupuesto base por centro de costo</div>
           <h2 className="mb-3 text-base font-semibold text-navy-800">Etapa PFS · {fmtUSD(r.presupuesto)}</h2>
           <TablaMensual fs={pfs} pendientes={r.pendientes} onPartida={setViendo} />
         </section>
       )}
 
-      {fsEtapa.length > 0 && (
-        <section className="rounded-xl border border-dashed border-linea bg-arena p-4 sm:p-5">
-          <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setVerFS(!verFS)} aria-expanded={verFS}>
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-navy-800">{verFS ? '▾' : '▸'} Etapa FS – Estudio de factibilidad</span>
-              <span className="rounded bg-navy-100 px-2 py-0.5 text-xs text-navy-800">Posterior</span>
-              <span className="text-sm text-gris">{fsEtapa.length} partidas</span>
-            </span>
-            <span className="text-sm"><strong className="text-navy-800">{fmtUSD(fsEtapa.reduce((s, c) => s + c.presupuesto_usd, 0))}</strong> <span className="text-gris">{verFS ? 'Plegar' : 'Desplegar'}</span></span>
-          </button>
-          {verFS && <div className="mt-4"><TablaMensual fs={fsEtapa} pendientes={[]} onPartida={setViendo} aniosIniciales={[]} grupoInicial /></div>}
-        </section>
-      )}
+      {OTRAS_ETAPAS.map(({ etapa, titulo, marca }) => {
+        const lista = deEtapa(t.filas, etapa);
+        if (!lista.length) return null;
+        const abierta = abiertas.has(etapa);
+        return (
+          <section key={etapa} id={`etapa-${etapa}`} className="scroll-mt-20 rounded-xl border border-dashed border-linea bg-arena p-4 sm:p-5">
+            <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" aria-expanded={abierta}
+              onClick={() => setAbiertas((a) => { const n = new Set(a); if (n.has(etapa)) n.delete(etapa); else n.add(etapa); return n; })}>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-navy-800">{abierta ? '▾' : '▸'} {titulo}</span>
+                <span className="rounded bg-navy-100 px-2 py-0.5 text-xs text-navy-800">{marca}</span>
+                <span className="text-sm text-gris">{lista.length} partida{lista.length === 1 ? '' : 's'}</span>
+              </span>
+              <span className="text-sm"><strong className="text-navy-800">{fmtUSD(lista.reduce((s, c) => s + c.presupuesto_usd, 0))}</strong> <span className="text-gris">{abierta ? 'Plegar' : 'Desplegar'}</span></span>
+            </button>
+            {abierta && <div className="mt-4"><TablaMensual fs={lista} pendientes={[]} onPartida={setViendo} aniosIniciales={[]} grupoInicial /></div>}
+          </section>
+        );
+      })}
 
       {registrando && (
-        <RegistrarMes fs={pfs} mesInicial={mesSugerido} onCerrar={() => setRegistrando(false)}
+        <RegistrarMes fs={registrables} mesInicial={mesSugerido} onCerrar={() => setRegistrando(false)}
           onGuardar={async (cambios) => {
             for (const c of cambios) await t.actualizar(c.id, conTotales({ real_mensual: c.real_mensual }) as never);
           }} />

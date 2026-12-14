@@ -4,11 +4,13 @@ import { CONFIG_POR_DEFECTO, type Repo } from './repo';
 import { DATOS_EJEMPLO } from './ejemplo';
 import { CRONOGRAMA_INICIAL, ESTADO_AREAS_INICIAL } from './cronogramaInicial';
 import { PRESUPUESTO_BASE } from './presupuestoBase';
+import { claveCosto } from '../lib/costosCapex';
 
 const PREFIJO = 'chapi-pfs:';
 const CLAVE_INICIALIZADO = PREFIJO + 'inicializado';
 const CLAVE_CRONOGRAMA = PREFIJO + 'cronograma-inicializado';
 const CLAVE_PRESUPUESTO = PREFIJO + 'presupuesto-base-rv00';
+const CLAVE_ETAPAS = PREFIJO + 'presupuesto-base-rv00-etapas';
 
 function leer<K extends NombreTabla>(tabla: K): Tablas[K][] {
   try {
@@ -47,6 +49,15 @@ function inicializar() {
   if (!localStorage.getItem(CLAVE_PRESUPUESTO)) {
     escribir('costos', PRESUPUESTO_BASE.map((d) => nuevaFila<'costos'>(d)));
     localStorage.setItem(CLAVE_PRESUPUESTO, '1');
+    localStorage.setItem(CLAVE_ETAPAS, '1');
+  }
+  // Etapas PEA, Conceptual e Ingeniería de detalle (agregadas después): solo se suman las que falten.
+  if (!localStorage.getItem(CLAVE_ETAPAS)) {
+    const actuales = leer('costos');
+    const claves = new Set(actuales.map(claveCosto));
+    const nuevas = PRESUPUESTO_BASE.filter((d) => !claves.has(claveCosto(d)));
+    escribir('costos', [...actuales, ...nuevas.map((d) => nuevaFila<'costos'>(d))]);
+    localStorage.setItem(CLAVE_ETAPAS, '1');
   }
 }
 
