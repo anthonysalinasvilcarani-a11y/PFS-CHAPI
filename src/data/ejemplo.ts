@@ -23,6 +23,8 @@ const entregables: Nueva<Entregable>[] = [
 ].map(([codigo, nombre, especialidad, responsable, fecha_inicio, fecha_fin_plan, fecha_fin_real, avance_pct, peso, estado]) => ({
   codigo, nombre: E + nombre, especialidad, responsable, fecha_inicio, fecha_fin_plan, fecha_fin_real,
   avance_pct, peso, estado, es_ejemplo: true,
+  etapa: 'PFS', disciplina: '', tipo_doc: String(codigo).includes('-PLN-') ? 'Plano' : 'Documento',
+  revision: String(codigo).split('-Rev')[1] ?? '', area: '',
 })) as Nueva<Entregable>[];
 
 const riesgos: Nueva<Registro>[] = [

@@ -4,6 +4,7 @@ import { CONFIG_POR_DEFECTO, type Repo } from './repo';
 import { DATOS_EJEMPLO } from './ejemplo';
 import { CRONOGRAMA_INICIAL, ESTADO_AREAS_INICIAL } from './cronogramaInicial';
 import { PRESUPUESTO_BASE } from './presupuestoBase';
+import { ENTREGABLES_CONCEPTUAL } from './entregablesConceptual';
 import { claveCosto } from '../lib/costosCapex';
 
 const PREFIJO = 'chapi-pfs:';
@@ -11,6 +12,7 @@ const CLAVE_INICIALIZADO = PREFIJO + 'inicializado';
 const CLAVE_CRONOGRAMA = PREFIJO + 'cronograma-inicializado';
 const CLAVE_PRESUPUESTO = PREFIJO + 'presupuesto-base-rv00';
 const CLAVE_ETAPAS = PREFIJO + 'presupuesto-base-rv00-etapas';
+const CLAVE_CONCEPTUAL = PREFIJO + 'entregables-conceptual-rev0';
 
 function leer<K extends NombreTabla>(tabla: K): Tablas[K][] {
   try {
@@ -58,6 +60,14 @@ function inicializar() {
     const nuevas = PRESUPUESTO_BASE.filter((d) => !claves.has(claveCosto(d)));
     escribir('costos', [...actuales, ...nuevas.map((d) => nuevaFila<'costos'>(d))]);
     localStorage.setItem(CLAVE_ETAPAS, '1');
+  }
+  // Entregables del Estudio Conceptual (listado HLC Rev. 0): se agregan los que falten, por código.
+  if (!localStorage.getItem(CLAVE_CONCEPTUAL)) {
+    const actuales = leer('entregables');
+    const codigos = new Set(actuales.map((e) => e.codigo));
+    const nuevos = ENTREGABLES_CONCEPTUAL.filter((d) => !codigos.has(d.codigo));
+    escribir('entregables', [...actuales, ...nuevos.map((d) => nuevaFila<'entregables'>(d))]);
+    localStorage.setItem(CLAVE_CONCEPTUAL, '1');
   }
 }
 

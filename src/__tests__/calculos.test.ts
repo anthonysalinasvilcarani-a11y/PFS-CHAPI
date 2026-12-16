@@ -6,7 +6,8 @@ import type { Costo, Entregable, Registro } from '../types/models';
 
 const ent = (p: Partial<Entregable>): Entregable => ({
   id: 'x', es_ejemplo: false, codigo: 'C', nombre: 'n', especialidad: 'Geología', responsable: '', fecha_inicio: '2026-01-01',
-  fecha_fin_plan: '2026-01-11', fecha_fin_real: null, avance_pct: 0, peso: 1, estado: 'En curso', ...p,
+  fecha_fin_plan: '2026-01-11', fecha_fin_real: null, avance_pct: 0, peso: 1, estado: 'En curso',
+  etapa: 'PFS', disciplina: '', tipo_doc: 'Documento', revision: '', area: '', ...p,
 });
 
 describe('avance ponderado', () => {

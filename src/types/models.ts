@@ -1,5 +1,7 @@
 import type {
   Especialidad,
+  EtapaEntregable,
+  TipoDocumento,
   EstadoEntregable,
   EstadoPerforacion,
   EstadoRegistro,
@@ -37,6 +39,15 @@ export interface Entregable extends Base {
   /** Peso relativo dentro de la PFS (se normaliza al sumar). */
   peso: number;
   estado: EstadoEntregable;
+  /** Etapa del estudio (Conceptual, PFS, FS). Solo PFS entra en el avance ponderado. */
+  etapa: EtapaEntregable;
+  /** Disciplina tal como la usa el emisor (p. ej. "Movimiento de tierras" en el listado de HLC). */
+  disciplina: string;
+  tipo_doc: TipoDocumento;
+  /** Revisión vigente (A, B, C, 0…). */
+  revision: string;
+  /** Área de la planta (p. ej. "500 - Extracción por solventes (SX)"). */
+  area: string;
 }
 
 export interface Perforacion extends Base {

@@ -52,6 +52,9 @@ Todas las filas de ejemplo tienen `es_ejemplo = true`, el prefijo **[EJEMPLO]** 
 - **Curva S real:** se conoce solo el % actual; para fechas pasadas se supone avance lineal desde el inicio hasta hoy (o hasta el fin real).
 - **Costos:** presupuesto = suma del plan mensual; real acumulado = suma de los meses registrados; saldo = presupuesto − real. Solo la etapa PFS entra en los indicadores.
 
+### Entregables por etapa
+La pestaña **Entregables** tiene dos vistas: **PFS** (en curso, con código Quilla CHP-…) y **Estudio Conceptual** (43 entregables de HLC Chile, listado GI41301005-000-99-LD-001 Rev. 0, con el código del emisor). Solo los entregables PFS entran en el avance ponderado del Resumen. Para cargar el Estudio Conceptual en Supabase, ejecuta una vez `supabase/migracion_entregables_conceptual.sql`.
+
 ### Registrar el gasto real del mes
 1. Entra como editor → **Costos → ＋ Registrar gasto del mes**.
 2. Elige el mes (por defecto, el primer mes cerrado sin real), escribe el real de cada partida (vacío = 0) o usa **Copiar plan del mes**, y guarda.

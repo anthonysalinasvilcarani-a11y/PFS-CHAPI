@@ -64,7 +64,8 @@ export default function ResumenPage() {
   const hoy = hoyISO();
 
   const d = useMemo(() => {
-    const e = ent.filas;
+    // El avance de la PFS considera solo sus entregables (el Estudio Conceptual ya está cerrado).
+    const e = ent.filas.filter((x) => (x.etapa ?? 'PFS') === 'PFS');
     const t = ms(hoy)!;
     const ini = ms(cfg.fecha_inicio_pfs)!, fin = ms(cfg.fecha_fin_pfs)!;
     return {

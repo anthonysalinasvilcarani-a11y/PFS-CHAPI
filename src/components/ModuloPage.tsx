@@ -26,13 +26,18 @@ interface Props<K extends NombreTabla> {
   resumen?: (filas: Tablas[K][]) => ReactNode;
   /** No mostrar la banda de título (cuando la página ya tiene la suya). */
   sinEncabezado?: boolean;
+  /** Subconjunto de filas que muestra la página (p. ej. una etapa); los conteos se refieren a él. */
+  alcance?: (f: Tablas[K]) => boolean;
+  /** Contenido entre la banda de título y los indicadores (p. ej. pestañas). */
+  barra?: ReactNode;
 }
 
 const FONDO_RESALTADO = { rojo: 'bg-red-50/60', ambar: 'bg-amber-50/60' } as const;
 const BORDE_RESALTADO = { rojo: 'border-l-red-600', ambar: 'border-l-amber-500' } as const;
 
-export function ModuloPage<K extends NombreTabla>({ def, resumen, sinEncabezado }: Props<K>) {
-  const { filas, cargando, error, crear, actualizar, eliminar, importar } = useTabla(def.tabla);
+export function ModuloPage<K extends NombreTabla>({ def, resumen, sinEncabezado, alcance, barra }: Props<K>) {
+  const { filas: todasLasFilas, cargando, error, crear, actualizar, eliminar, importar } = useTabla(def.tabla);
+  const filas = useMemo(() => (alcance ? todasLasFilas.filter(alcance) : todasLasFilas), [todasLasFilas, alcance]);
   const { esEditor } = useAuth();
   const [busqueda, setBusqueda] = useState('');
   const [filtros, setFiltros] = useState<Record<string, string>>({});
@@ -104,6 +109,7 @@ export function ModuloPage<K extends NombreTabla>({ def, resumen, sinEncabezado 
         </>}
       />}
 
+      {barra}
       {resumen && !cargando && resumen(visibles)}
 
       {/* Búsqueda y filtros */}
@@ -269,7 +275,21 @@ export function ModuloPage<K extends NombreTabla>({ def, resumen, sinEncabezado 
       )}
       {importando && (
         <ImportDialog def={def} onCerrar={() => setImportando(false)}
-          onImportar={async (d, reemplazar) => { await importar(d, reemplazar); aviso(`${d.length} filas importadas`); }} />
+          onImportar={async (d, reemplazar) => {
+            // Los campos vacíos toman el valor por defecto de la página (p. ej. la etapa de la pestaña).
+            const base = def.porDefecto() as Record<string, unknown>;
+            const filasNuevas = d.map((x) => {
+              const o = { ...x } as Record<string, unknown>;
+              for (const [k, v] of Object.entries(base)) if (o[k] == null || o[k] === '') o[k] = v;
+              return o as typeof x;
+            });
+            if (alcance && reemplazar) {
+              // Reemplazar solo afecta a las filas de esta vista, no al resto de la tabla.
+              for (const f of filas) await eliminar(f.id);
+              await importar(filasNuevas, false);
+            } else await importar(filasNuevas, reemplazar);
+            aviso(`${d.length} filas importadas`);
+          }} />
       )}
     </div>
   );

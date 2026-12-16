@@ -42,6 +42,13 @@ export const TIPOS_DOCUMENTO: Record<string, string> = {
   CRT: 'Criterios de diseño',
 };
 
+/** Etapa del estudio a la que pertenece el entregable. Solo PFS entra en el avance ponderado. */
+export const ETAPAS_ENTREGABLE = ['Conceptual', 'PFS', 'FS'] as const;
+export type EtapaEntregable = (typeof ETAPAS_ENTREGABLE)[number];
+
+export const CLASES_DOCUMENTO = ['Documento', 'Plano'] as const;
+export type TipoDocumento = (typeof CLASES_DOCUMENTO)[number];
+
 export const ESTADOS_ENTREGABLE = ['No iniciado', 'En curso', 'En revisión', 'Aprobado', 'Atrasado'] as const;
 export type EstadoEntregable = (typeof ESTADOS_ENTREGABLE)[number];
 

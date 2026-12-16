@@ -45,6 +45,11 @@ create table if not exists public.entregables (
   peso numeric(10,3) not null default 1 check (peso >= 0),
   estado text not null default 'No iniciado' check (estado in
     ('No iniciado','En curso','En revisión','Aprobado','Atrasado')),
+  etapa text not null default 'PFS' check (etapa in ('Conceptual','PFS','FS')),
+  disciplina text not null default '',
+  tipo_doc text not null default 'Documento' check (tipo_doc in ('Documento','Plano')),
+  revision text not null default '',
+  area text not null default '',
   es_ejemplo boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
