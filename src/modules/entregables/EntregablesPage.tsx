@@ -93,10 +93,10 @@ export default function EntregablesPage() {
   // Mientras la PFS no tenga entregables, se abre el Estudio Conceptual.
   const etapa: EtapaEntregable = elegida ?? (filas.length && !cuenta('PFS') && cuenta('Conceptual') ? 'Conceptual' : 'PFS');
 
-  const def = useMemo(() => etapa === 'PFS' ? defEntregables : {
+  // Misma banda para ambas vistas: solo el título "Entregables", sin texto debajo.
+  const def = useMemo(() => etapa === 'PFS' ? { ...defEntregables, descripcion: '' } : {
     ...defEntregables,
-    titulo: 'Entregables · Estudio Conceptual',
-    descripcion: `Ampliación de 10,000 a 30,000 t/año de cátodos – Planta SX-EW (HLC Chile). Listado ${LISTADO_CONCEPTUAL}. Usan el código del emisor: el código Quilla se implementó en la PFS.`,
+    descripcion: '',
     archivo: 'entregables_conceptual_chapi',
     porDefecto: () => ({ ...defEntregables.porDefecto(), etapa, responsable: 'HLC Chile' }),
     filtros: ['tipo_doc', 'especialidad', 'estado'] as typeof defEntregables.filtros,
