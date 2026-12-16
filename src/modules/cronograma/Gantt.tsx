@@ -152,7 +152,7 @@ export function Gantt({ actividades, hoy, onSeleccionar }: Props) {
                     <text x={x} y={y0} fontSize={angosto ? 10.5 : 11.5} fontWeight={600} fill={NAVY}>
                       {lineas.map((l, i) => <tspan key={i} x={x} dy={i ? 13 : 0}>{l}</tspan>)}
                     </text>
-                    <text x={x} y={y0 + (lineas.length - 1) * 13 + 15} fontSize={angosto ? 9 : 10} fill={GRIS} fontFamily="Fira Code, monospace">{f.responsables || '—'}</text>
+                    <text x={x} y={y0 + (lineas.length - 1) * 13 + 15} fontSize={angosto ? 9 : 10} fill={GRIS} fontFamily="Arial, Helvetica, sans-serif">{f.responsables || '—'}</text>
                   </>
                 );
               })()}

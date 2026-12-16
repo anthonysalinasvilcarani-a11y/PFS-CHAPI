@@ -28,7 +28,8 @@
   --color-marca-600: #a65d44;
   --color-marca-700: #8c4c37;
   --font-sans: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Etiquetas en mayúsculas (sobretítulos, encabezados de tablas): Arial. */
+  --font-mono: Arial, "Helvetica Neue", Helvetica, sans-serif;
 }
 
 html { -webkit-text-size-adjust: 100%; }
