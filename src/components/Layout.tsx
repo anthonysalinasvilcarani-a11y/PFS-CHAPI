@@ -60,14 +60,14 @@ export function Layout() {
             <img src="/marca/quilla-logo.png" alt="Quilla Resources" className="hidden h-7 w-auto sm:block" />
             <img src="/marca/quilla-iso.png" alt="Quilla Resources" className="h-9 w-9 sm:hidden" />
             <span className="border-l border-linea pl-3 leading-tight">
-              <span className="block text-sm font-semibold text-navy-800">PFS Chapi</span>
+              <span className="block text-sm font-semibold text-navy-800"><span className="hidden sm:inline lg:hidden xl:inline">Project Management Chapi</span><span className="sm:hidden lg:inline xl:hidden">PM Chapi</span></span>
               <span className="block font-mono text-[10px] uppercase tracking-wider text-gris">30 KTPA</span>
             </span>
           </Link>
-          <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex">
+          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1">
             {MENU.map((m) => (
               <NavLink key={m.a} to={m.a} end={m.a === '/'}
-                className={({ isActive }) => `relative px-3 py-5 text-sm xl:px-4 transition-colors ${isActive ? 'font-medium text-cobre-600 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-cobre-500' : 'text-tinta hover:text-cobre-600'}`}>
+                className={({ isActive }) => `relative whitespace-nowrap px-2 py-5 text-sm xl:px-4 transition-colors ${isActive ? 'font-medium text-cobre-600 after:absolute after:inset-x-2 xl:after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-cobre-500' : 'text-tinta hover:text-cobre-600'}`}>
                 {m.t}
               </NavLink>
             ))}
